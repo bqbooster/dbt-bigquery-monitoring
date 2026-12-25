@@ -15,7 +15,25 @@
 
   For more information about granting roles, see Manage access to projects, folders, and organizations.
 
-   -#}
+
+
+        This predefined role contains the
+        bigquery.datasets.get
+        permission,
+         which is required to
+        query the INFORMATION_SCHEMA.SCHEMATA_REPLICAS view.
+
+
+
+
+
+
+        You might also be able to get
+          this permission
+        with custom roles or
+        other predefined roles.
+
+ -#}
 
 SELECT
 catalog_name,

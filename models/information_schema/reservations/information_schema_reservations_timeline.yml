@@ -109,3 +109,14 @@ models:
       \ this value is always TRUE. For a failover reservation, the value depends on\
       \ the region: TRUE for the original primary and FALSE for the original secondary."
     data_type: BOOLEAN
+  - name: scheduling_policy
+    description: 'The default project caps for each project using the reservation,
+      or NULL if none are configured. Fields include the following:
+
+
+      max_slots: the default limit on the slot consumption of queries running for
+      each project using the reservation, or NULL if unset.
+
+      concurrency: the default limit on the number of simultaneous queries admitted
+      for each project using the reservation, or NULL if unset.'
+    data_type: STRUCT

@@ -15,7 +15,29 @@
 
   For more information about granting roles, see Manage access to projects, folders, and organizations.
 
-   -#}
+
+
+        This predefined role contains the
+        bigquery.jobs.listAll
+        permission,
+         which is required to
+        query the INFORMATION_SCHEMA.JOBS_BY_ORGANIZATION view.
+
+
+
+
+
+
+        You might also be able to get
+          this permission
+        with custom roles or
+        other predefined roles.
+
+The schema table is only available to users with defined Google Cloud
+organizations.
+For more information about BigQuery permissions, see
+Access control with IAM.
+ -#}
 
 SELECT
 bi_engine_statistics,

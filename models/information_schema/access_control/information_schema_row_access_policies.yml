@@ -1,0 +1,26 @@
+version: 2
+models:
+- name: information_schema_row_access_policies
+  columns:
+  - name: table_catalog
+    description: The ID of the project that contains the row access policy.
+    data_type: STRING
+  - name: table_schema
+    description: The name of the dataset that contains the row access policy.
+    data_type: STRING
+  - name: table_name
+    description: The name of the table that contains the row access policy.
+    data_type: STRING
+  - name: row_access_policy_name
+    description: The name of the row access policy.
+    data_type: STRING
+  - name: filter_predicate
+    description: "The SQL boolean expression that defines which rows are accessible\
+      \ by\n        this row access policy."
+    data_type: STRING
+  - name: creation_time
+    description: The time when the row access policy was created.
+    data_type: TIMESTAMP
+  - name: last_modified_time
+    description: The time when the row access policy was last modified.
+    data_type: TIMESTAMP

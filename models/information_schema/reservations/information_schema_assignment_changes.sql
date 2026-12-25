@@ -25,5 +25,8 @@ assignee_number,
 assignee_type,
 action,
 user_email,
-state
+state,
+principal,
+assignment_type,
+scheduling_policy
 FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`ASSIGNMENT_CHANGES`

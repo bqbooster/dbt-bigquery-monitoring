@@ -31,5 +31,6 @@ slots_max_assigned,
 max_slots,
 scaling_mode,
 period_autoscale_slot_seconds,
-is_creation_region
+is_creation_region,
+scheduling_policy
 FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`RESERVATIONS_TIMELINE`

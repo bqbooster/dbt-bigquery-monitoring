@@ -161,3 +161,74 @@ models:
       - name: potential_savings
         description: Potential savings leveraging the right storage billing model
         data_type: FLOAT64
+
+unit_tests:
+  - name: storage_with_cost_bills_fail_safe_at_active_physical_price
+    description: >
+      Physical billing charges (active + fail-safe) bytes at the active physical
+      price and long-term bytes at the long-term price. Active physical bytes
+      already include time travel bytes, so the zero time travel and fail-safe
+      scenario only removes time travel from them.
+      t1: the fail-safe bytes make physical billing more expensive than logical.
+      t2: a dataset on physical billing whose forecast includes fail-safe bytes.
+      Prices are set to binary-exact values so the sums compare exactly.
+    model: storage_with_cost
+    overrides:
+      vars:
+        active_logical_storage_gb_price: 1.0
+        long_term_logical_storage_gb_price: 0.5
+        active_physical_storage_gb_price: 2.0
+        long_term_physical_storage_gb_price: 1.0
+    given:
+      - input: ref('information_schema_table_storage')
+        format: sql
+        rows: |
+          SELECT
+            'p1' AS project_id,
+            1 AS project_number,
+            'd1' AS table_schema,
+            't1' AS table_name,
+            TIMESTAMP('2026-01-01') AS creation_time,
+            FALSE AS deleted,
+            TIMESTAMP('2026-01-02') AS storage_last_modified_time,
+            100 AS total_rows,
+            1 AS total_partitions,
+            10737418240 AS total_logical_bytes,
+            10737418240 AS active_logical_bytes,
+            0 AS long_term_logical_bytes,
+            4294967296 AS total_physical_bytes,
+            4294967296 AS active_physical_bytes,
+            0 AS long_term_physical_bytes,
+            1073741824 AS time_travel_physical_bytes,
+            2147483648 AS fail_safe_physical_bytes,
+            'BASE TABLE' AS table_type
+          UNION ALL
+          SELECT
+            'p1', 1, 'd2', 't2', TIMESTAMP('2026-01-01'), FALSE, TIMESTAMP('2026-01-02'), 100, 1,
+            8589934592, 0, 8589934592,
+            3221225472, 1073741824, 2147483648, 0, 536870912,
+            'BASE TABLE'
+      - input: ref('dataset_options')
+        format: sql
+        rows: |
+          SELECT 'p1' AS project_id, 'd1' AS dataset_id, 'LOGICAL' AS storage_billing_model
+          UNION ALL
+          SELECT 'p1', 'd2', 'PHYSICAL'
+    expect:
+      rows:
+        - table_id: t1
+          logical_cost_monthly_forecast: 10.0
+          physical_cost_monthly_forecast: 12.0
+          physical_cost_monthly_forecast_with_zero_time_travel_and_fail_safe: 6.0
+          cost_monthly_forecast: 10.0
+          optimal_storage_billing_model: LOGICAL
+          storage_pricing_model_difference: 2.0
+          potential_savings: null
+        - table_id: t2
+          logical_cost_monthly_forecast: 4.0
+          physical_cost_monthly_forecast: 5.0
+          physical_cost_monthly_forecast_with_zero_time_travel_and_fail_safe: 4.0
+          cost_monthly_forecast: 5.0
+          optimal_storage_billing_model: LOGICAL
+          storage_pricing_model_difference: 1.0
+          potential_savings: 1.0

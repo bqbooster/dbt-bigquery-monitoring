@@ -119,11 +119,11 @@ models:
         data_type: FLOAT64
 
       - name: physical_cost_monthly_forecast
-        description: The forecasted cost of the physical bytes cost part of the storage in the reference currency (default values are in dollars). The physical bytes are the data counted as compressed bytes.
+        description: The forecasted monthly storage cost under the physical billing model, in the reference currency (default values are in dollars). Active physical bytes (which include time travel bytes) and fail-safe bytes are charged at the active physical price, long-term physical bytes at the long-term physical price.
         data_type: FLOAT64
 
       - name: physical_cost_monthly_forecast_with_zero_time_travel_and_fail_safe
-        description: The forecasted cost of the physical bytes cost part of the storage in the reference currency (default values are in dollars) with zero time travel and fail safe. The physical bytes are the data counted as compressed bytes.
+        description: The physical billing forecast if there were no time travel or fail-safe bytes, in the reference currency (default values are in dollars), computed as active physical bytes minus time travel bytes at the active physical price, plus long-term physical bytes at the long-term physical price.
         data_type: FLOAT64
 
       - name: time_travel_per_active_byte_ratio

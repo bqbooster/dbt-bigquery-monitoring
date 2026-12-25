@@ -1,0 +1,6 @@
+kind: Fixes
+body: Include fail-safe bytes in physical storage cost forecasts, and stop subtracting them in the zero time travel and fail-safe scenario. Physical forecasts, costs of datasets on physical billing, and billing model recommendations and savings change
+time: 2026-12-25T07:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

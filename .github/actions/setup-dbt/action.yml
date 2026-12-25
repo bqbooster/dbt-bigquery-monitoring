@@ -17,7 +17,7 @@ runs:
   using: composite
   steps:
     - name: Install uv
-      uses: astral-sh/setup-uv@v10.3.3
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         version: "0.13.7"
 
@@ -30,9 +30,9 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        packages=("dbt-bigquery==1.12.2")
+        packages=("dbt-bigquery==1.12.5")
         if [ "${{ inputs.with-sqlfluff }}" = "true" ]; then
-          packages+=("sqlfluff==4.5.0" "sqlfluff-templater-dbt==4.5.0")
+          packages+=("sqlfluff==4.6.1" "sqlfluff-templater-dbt==4.6.1")
         fi
         if [ "${{ inputs.with-pytest }}" = "true" ]; then
           packages+=("pytest")

@@ -122,7 +122,7 @@ models:
         data_type: FLOAT64
 
       - name: fail_safe_physical_bytes_cost
-        description: The cost of the fail safe physical bytes cost part of the storage in the reference currency (default values are in dollars). This time travel data is the historical data (that has been deleted or changed). The default time travel window is 7 days. The physical bytes are the data counted as compressed bytes.
+        description: The cost of the fail-safe physical bytes part of the storage in the reference currency (default values are in dollars). Fail-safe data is deleted or changed data that BigQuery keeps for 7 days after the time travel window, for emergency recovery. The physical bytes are the data counted as compressed bytes.
         data_type: FLOAT64
 
       - name: factored_table_id

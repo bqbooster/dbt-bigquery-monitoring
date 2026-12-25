@@ -9,7 +9,7 @@ on:
         description: Fusion version to install, or "latest" for the stable channel.
         required: false
         type: string
-        default: "2.0.11"
+        default: "2.0.20"
       dataset_suffix:
         description: Suffix appended to the temporary BigQuery dataset name.
         required: false

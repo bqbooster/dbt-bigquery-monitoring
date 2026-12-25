@@ -1,0 +1,6 @@
+kind: Docs
+body: Fix the audit logs env var name and the enable_reservation_group_path default in package settings, the fail_safe_physical_bytes_cost descriptions, and the contributing guide (no pre-commit, how to run the Python tests)
+time: 2026-12-24T02:04:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

@@ -63,3 +63,6 @@ FROM
 INNER JOIN
   reservations_timeline AS res
   USING (minute, reservation_id, project_id)
+{#- Same window as reservations_timeline. The inner join already drops older
+    minutes; filtering here prunes compute_cost_per_minute partitions. #}
+WHERE jobs.minute >= {{ get_partition_logic('HOUR') }}

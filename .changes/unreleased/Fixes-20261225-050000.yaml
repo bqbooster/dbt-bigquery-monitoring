@@ -1,0 +1,6 @@
+kind: Fixes
+body: Read boolean settings without case or surrounding spaces, so an environment variable set to "False" turns a toggle off instead of enabling it
+time: 2026-12-25T05:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

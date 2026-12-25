@@ -22,8 +22,11 @@ WHERE
 (service.description LIKE '%BigQuery%'
 AND LOWER(sku.description) LIKE '%storage%')
 {% if is_incremental() %}
-AND TIMESTAMP_TRUNC(usage_start_time, HOUR) >= TIMESTAMP_SUB(
+{#- The table is partitioned by day and insert_overwrite replaces whole days.
+    The max partition value is the latest hour, so start the window at midnight to
+    rebuild the oldest day from all of its hours. #}
+AND TIMESTAMP_TRUNC(usage_start_time, HOUR) >= TIMESTAMP_TRUNC(TIMESTAMP_SUB(
   {{ coalesce_dbt_max_partition('TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR)') }},
-  INTERVAL {{ dbt_bigquery_monitoring_variable_lookback_incremental_billing_window_days() }} DAY)
+  INTERVAL {{ dbt_bigquery_monitoring_variable_lookback_incremental_billing_window_days() }} DAY), DAY)
 {% endif %}
 GROUP BY ALL

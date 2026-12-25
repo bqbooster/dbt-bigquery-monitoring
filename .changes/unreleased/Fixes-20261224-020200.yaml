@@ -1,0 +1,6 @@
+kind: Fixes
+body: Keep error_result NULL in jobs_from_audit_logs for jobs without an error, so failure counts from audit logs no longer include successful jobs
+time: 2026-12-24T02:02:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

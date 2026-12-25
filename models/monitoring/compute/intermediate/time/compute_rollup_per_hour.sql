@@ -50,7 +50,7 @@ WITH filtered_minutes AS (
     queue_wait_p90_ms,
     queue_wait_p99_ms
   FROM {{ ref("compute_rollup_per_minute") }}
-  {{ compute_incremental_minute_filter('minute') }}
+  {{ compute_incremental_minute_filter('minute', 'DAY') }}
 ),
 
 grouped AS (

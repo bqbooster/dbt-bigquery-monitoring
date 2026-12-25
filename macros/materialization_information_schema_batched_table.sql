@@ -13,8 +13,12 @@
 
 {{ run_hooks(pre_hooks) }}
 
+{# Keep the existing relation's type. The model may have been a view before
+   (project_by_project_view, view). Fusion drops a relation typed 'table'
+   with DROP TABLE, which BigQuery rejects for a view ("has type VIEW. A
+   table was expected"). Fall back to 'table' only when the type is unknown. #}
 {% if existing_relation is not none %}
-  {% do adapter.drop_relation(existing_relation.incorporate(type='table')) %}
+  {% do adapter.drop_relation(existing_relation.incorporate(type=existing_relation.type or 'table')) %}
 {% endif %}
 
 {% set main_sql = [] %}

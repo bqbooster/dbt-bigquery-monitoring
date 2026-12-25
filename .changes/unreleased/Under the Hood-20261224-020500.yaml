@@ -1,0 +1,6 @@
+kind: Under the Hood
+body: 'CI: bump dbt-bigquery to 1.12.5, sqlfluff to 4.6.1, setup-uv to 10.4.2 and the default dbt Fusion version to 2.0.20; let Dependabot update the setup-dbt composite action'
+time: 2026-12-24T02:05:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

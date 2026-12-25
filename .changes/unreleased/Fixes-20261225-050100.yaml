@@ -1,0 +1,6 @@
+kind: Fixes
+body: Call package macros with the dbt_bigquery_monitoring prefix in variables.sql, so the variable macros also work when called from the root project, and show the real defaults in the variables debug macro
+time: 2026-12-25T05:01:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

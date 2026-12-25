@@ -31,7 +31,8 @@ def test_table_reference_incremental_coalesces_max_partition_to_lookback() -> No
         / "table_reference_incremental.sql"
     ).read_text()
 
-    assert "WHERE creation_time > COALESCE(" in source
+    # >= keeps jobs created exactly at midnight in the rewritten day partition.
+    assert "WHERE creation_time >= COALESCE(" in source
     assert "_dbt_max_partition," in source
     assert (
         "TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL {{ dbt_bigquery_monitoring_variable_lookback_window_days() }} DAY)"
@@ -52,7 +53,8 @@ def test_jobs_helpers_keep_null_fallback_and_hour_default() -> None:
 
 def test_compute_minute_filter_still_uses_partition_timestamp_helper() -> None:
     source = (MACROS_DIR / "compute_incremental_minute_filter.sql").read_text()
-    assert "{{ get_partition_timestamp() }}" in source
+    assert "{{ get_partition_timestamp(granularity) }}" in source
+    assert "granularity='HOUR'" in source
 
 
 def test_sql_uses_of_max_partition_include_a_null_fallback() -> None:

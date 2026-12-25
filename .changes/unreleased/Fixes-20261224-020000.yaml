@@ -1,0 +1,6 @@
+kind: Fixes
+body: Drop a leftover view with its own type when information_schema_partitions switches to the information_schema_batched_table materialization, so dbt Fusion no longer fails with "has type VIEW. A table was expected"
+time: 2026-12-24T02:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

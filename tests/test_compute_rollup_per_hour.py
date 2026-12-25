@@ -168,7 +168,7 @@ def test_hour_sql_does_not_cross_join_repeated_arrays() -> None:
     assert "user_emails_backfilled" in sql
     assert "summed_unique_users" in sql
     assert "COALESCE(job_types, [])" in sql
-    assert "compute_incremental_minute_filter('minute')" in sql
+    assert "compute_incremental_minute_filter('minute', 'DAY')" in sql
     output_block = "\n  " + ",\n  ".join(
         [
             "hour",
@@ -225,8 +225,10 @@ def test_incremental_filter_keeps_the_max_hour_and_drops_the_previous_one() -> N
     macro = FILTER_SQL.read_text()
 
     assert "{% if is_incremental() %}" in macro
-    assert "WHERE {{ timestamp_column }} >= {{ get_partition_timestamp() }}" in macro
-    # Day-partitioned hour table: _dbt_max_partition is midnight, truncated to the hour.
+    assert "WHERE {{ timestamp_column }} >= {{ get_partition_timestamp(granularity) }}" in macro
+    # Day-partitioned hour table: _dbt_max_partition is the max hour. The model
+    # passes granularity 'DAY', so the floor is that hour's midnight and the
+    # rewritten day partition keeps all of its hours.
     floor = datetime(2026, 11, 10)
     previous = floor - timedelta(minutes=1)
     current = floor

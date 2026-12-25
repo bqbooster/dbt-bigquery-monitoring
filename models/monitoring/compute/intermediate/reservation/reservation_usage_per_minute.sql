@@ -26,7 +26,7 @@ SELECT
   FROM
   {{ ref("information_schema_reservations_timeline") }}
   WHERE
-  period_start >= {{ get_partition_logic('MINUTE') }}
+  period_start >= {{ get_partition_logic('HOUR') }}
   GROUP BY ALL
 )
 

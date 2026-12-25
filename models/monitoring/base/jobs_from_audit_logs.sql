@@ -23,12 +23,21 @@ SELECT
     ) table_ref)) AS destination_table,
     TIMESTAMP(JSON_VALUE(protopayload_auditlog.metadataJson,
             '$.jobChange.job.jobStats.endTime')) AS end_time,
-    STRUCT(
-    JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobStatus.errorResult.code') AS reason,
-    CAST(NULL AS STRING) AS location,
-    CAST(NULL AS STRING) AS debug_info,
-    JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobStatus.errorResult.message') AS message
-    ) as error_result,
+    -- A STRUCT literal is never NULL. Keep error_result NULL for jobs without
+    -- an errorResult, as in INFORMATION_SCHEMA.JOBS, so that
+    -- error_result IS NOT NULL only matches failed jobs.
+    -- JSON_VALUE (not JSON_QUERY) so that an explicit JSON null also counts as no error.
+    IF(
+      JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobStatus.errorResult.code') IS NULL
+      AND JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobStatus.errorResult.message') IS NULL,
+      NULL,
+      STRUCT(
+        JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobStatus.errorResult.code') AS reason,
+        CAST(NULL AS STRING) AS location,
+        CAST(NULL AS STRING) AS debug_info,
+        JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobStatus.errorResult.message') AS message
+      )
+    ) AS error_result,
     SPLIT(
         JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobName'), '/'
     )[SAFE_OFFSET(3)] AS job_id,

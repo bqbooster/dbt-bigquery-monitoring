@@ -11,7 +11,7 @@ WITH daily AS (
     j.user_email,
     COUNT(*) AS total_jobs,
     COUNTIF(j.error_result IS NOT NULL) AS failed_jobs,
-    SUM(j.query_cost) AS failed_cost
+    SUM(IF(j.error_result IS NOT NULL, j.query_cost, 0)) AS failed_cost
   FROM {{ ref('jobs_costs_incremental') }},
   UNNEST(jobs) AS j
   GROUP BY day, project_id, j.user_email

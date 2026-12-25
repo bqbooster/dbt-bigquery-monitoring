@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Match the incremental window to the partition granularity so insert_overwrite no longer drops earlier hours of the current day in compute_rollup_per_hour and compute_cost_per_hour, and rebuild whole days in compute_billing_per_hour, storage_billing_per_hour and table_reference_incremental (reservation_usage_per_minute now uses its HOUR partition). Run `dbt build --full-refresh -s compute_rollup_per_hour compute_cost_per_hour compute_billing_per_hour storage_billing_per_hour` once to restore lost hours (rollups can only be rebuilt within the retention of the minute tables).'
+time: 2026-12-24T02:01:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

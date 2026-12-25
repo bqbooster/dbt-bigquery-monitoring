@@ -192,7 +192,10 @@ def test_batched_materialization_sets_relation_types_for_fusion() -> None:
     source = BATCHED_MATERIALIZATION.read_text()
 
     assert "this.incorporate(type='table')" in source
-    assert "existing_relation.incorporate(type='table')" in source
+    # A previous run may have left a view. Dropping it as a table fails on
+    # Fusion with "has type VIEW. A table was expected".
+    assert "existing_relation.incorporate(type=existing_relation.type or 'table')" in source
+    assert "existing_relation.incorporate(type='table')" not in source
     assert "dbt_bigquery_monitoring.information_schema_partitions_job_sqls()" in source
     assert "INSERT INTO {{ target_relation }}" in source
     # create_table_as() already ends with ';'. It must not be joined onto

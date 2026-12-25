@@ -1,0 +1,44 @@
+version: 2
+models:
+- name: information_schema_ai_indexes
+  columns:
+  - name: index_catalog
+    description: The name of the project that contains the dataset.
+    data_type: STRING
+  - name: index_schema
+    description: The name of the dataset that contains the AI index.
+    data_type: STRING
+  - name: table_name
+    description: The name of the table that the AI index is created on.
+    data_type: STRING
+  - name: index_name
+    description: The name of the AI index.
+    data_type: STRING
+  - name: index_status
+    description: "The status of the AI index, containing index_state\n      (STRING)\
+      \ and message (STRING)."
+    data_type: STRUCT<index_state STRING, message STRING>
+  - name: creation_time
+    description: The time when the AI index was created.
+    data_type: TIMESTAMP
+  - name: last_modification_time
+    description: The last time the AI index configuration was modified.
+    data_type: TIMESTAMP
+  - name: disable_time
+    description: "The time when the AI index was disabled, or NULL if the index\n\
+      \      isn't disabled."
+    data_type: TIMESTAMP
+  - name: ddl
+    description: The DDL statement used to create the AI index.
+    data_type: STRING
+  - name: coverage_percentage
+    description: "The approximate percentage of table rows that are indexed by the\
+      \ AI\n      index."
+    data_type: INTEGER
+  - name: unindexed_row_count
+    description: "The number of rows in the table that aren't indexed by the AI index\n\
+      \      yet."
+    data_type: INTEGER
+  - name: total_logical_bytes
+    description: The total billable logical bytes used by the AI index.
+    data_type: INTEGER

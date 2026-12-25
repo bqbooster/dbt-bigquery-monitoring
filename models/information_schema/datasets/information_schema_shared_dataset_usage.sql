@@ -15,7 +15,25 @@
 
   For more information about granting roles, see Manage access to projects, folders, and organizations.
 
-   -#}
+
+
+        This predefined role contains the
+        bigquery.datasets.listSharedDatasetUsage
+        permission,
+         which is required to
+        query the INFORMATION_SCHEMA.SHARED_DATASET_USAGE view.
+
+
+
+
+
+
+        You might also be able to get
+          this permission
+        with custom roles or
+        other predefined roles.
+
+ -#}
 
 SELECT
 project_id,

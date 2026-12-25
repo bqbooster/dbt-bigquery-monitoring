@@ -79,3 +79,14 @@ models:
       scales from baseline to max_slots. This field is specified by users for using
       the reservation predictability feature.
     data_type: STRING
+  - name: scheduling_policy
+    description: 'The default project caps for each project using the reservation,
+      or NULL if none are configured. Fields include the following:
+
+
+      max_slots: the default limit on the slot consumption of queries running for
+      each project using the reservation, or NULL if unset.
+
+      concurrency: the default limit on the number of simultaneous queries admitted
+      for each project using the reservation, or NULL if unset.'
+    data_type: STRUCT

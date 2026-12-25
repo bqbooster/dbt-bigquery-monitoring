@@ -18,7 +18,25 @@
 
   For more information about granting roles, see Manage access to projects, folders, and organizations.
 
-   -#}
+
+
+        This predefined role contains the
+        bigquery.reservations.list
+        permission,
+         which is required to
+        query the INFORMATION_SCHEMA.FAILOVER_HISTORY view.
+
+
+
+
+
+
+        You might also be able to get
+          this permission
+        with custom roles or
+        other predefined roles.
+
+ -#}
 
 SELECT
 project_id,

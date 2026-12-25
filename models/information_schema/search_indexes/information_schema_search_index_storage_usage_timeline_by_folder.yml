@@ -1,0 +1,63 @@
+version: 2
+models:
+- name: information_schema_search_index_storage_usage_timeline_by_folder
+  columns:
+  - name: usage_date
+    description: "The billing date for the bytes shown, using the\n     America/Los_Angeles\
+      \ time zone."
+    data_type: DATE
+  - name: folder_numbers
+    description: "Number IDs of folders that contain the project, starting with the\
+      \ folder that immediately\n       contains the project, followed by the folder\
+      \ that contains the child folder, and so forth.\n       For example, if FOLDER_NUMBERS\
+      \ is [1, 2, 3], then folder\n       1 immediately contains the project, folder\
+      \ 2 contains\n       1, and folder 3 contains 2. This column is only\n     \
+      \  populated in SEARCH_INDEX_STORAGE_USAGE_TIMELINE_BY_FOLDER."
+    data_type: ARRAY<INTEGER>
+  - name: project_id
+    description: The project ID of the project that contains the dataset.
+    data_type: STRING
+  - name: project_number
+    description: The project number of the project that contains the dataset.
+    data_type: INT64
+  - name: index_catalog
+    description: The project ID of the project that contains the dataset.
+    data_type: STRING
+  - name: index_schema
+    description: "The name of the dataset that contains the search index,\n      \
+      \ also referred to as the datasetId."
+    data_type: STRING
+  - name: table_name
+    description: "The name of the base table that the search index is created on,\n\
+      \       also referred to as the tableId."
+    data_type: STRING
+  - name: index_name
+    description: The name of the search index.
+    data_type: STRING
+  - name: billable_total_logical_usage
+    description: "The total logical usage, in MiB seconds.\nReturns 0 if the dataset\
+      \ uses the physical storage\n     billing model."
+    data_type: INT64
+  - name: billable_active_logical_usage
+    description: "The logical usage that is less than 90 days old, in MiB\n     seconds.\n\
+      Returns 0 if the dataset uses the physical storage\n     billing model."
+    data_type: INT64
+  - name: billable_long_term_logical_usage
+    description: "The logical usage that is more than 90 days old, in MiB\n     seconds.\n\
+      Returns 0 if the dataset uses the physical storage\n     billing model."
+    data_type: INT64
+  - name: billable_total_physical_usage
+    description: "The total physical usage in MiB seconds. This includes\n     physical\
+      \ bytes used for fail-safe and\n     time travel storage.\nReturns 0 if the\
+      \ dataset uses the logical storage\n     billing model."
+    data_type: INT64
+  - name: billable_active_physical_usage
+    description: "The physical usage that is less than 90 days old,\n     in MiB seconds.\
+      \ This\n     includes physical bytes used for fail-safe and\n     time travel\
+      \ storage.\nReturns 0 if the dataset uses the logical storage\n     billing\
+      \ model."
+    data_type: INT64
+  - name: billable_long_term_physical_usage
+    description: "The physical usage that is more than 90 days old,\n     in MiB seconds.\n\
+      Returns 0 if the dataset uses the logical storage\n     billing model."
+    data_type: INT64

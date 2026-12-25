@@ -29,5 +29,6 @@ original_primary_location,
 labels,
 {%- if dbt_bigquery_monitoring_variable_enable_reservation_group_path() %}reservation_group_path,{%- endif %}
 max_slots,
-scaling_mode
+scaling_mode,
+scheduling_policy
 FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`RESERVATIONS`

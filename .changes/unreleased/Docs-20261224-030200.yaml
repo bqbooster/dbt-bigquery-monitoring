@@ -1,0 +1,6 @@
+kind: Docs
+body: List the exact permission in the role comments of eight INFORMATION_SCHEMA models where it was missing
+time: 2026-12-24T03:02:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

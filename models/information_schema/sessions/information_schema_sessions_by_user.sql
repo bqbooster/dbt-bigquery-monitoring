@@ -12,8 +12,10 @@ Access control with IAM. -#}
 SELECT
 creation_time,
 expiration_time,
+folder_numbers,
 is_active,
 last_modified_time,
+{%- if dbt_bigquery_monitoring_variable_enable_principal_subject() %}principal_subject,{%- endif %}
 project_id,
 project_number,
 session_id,

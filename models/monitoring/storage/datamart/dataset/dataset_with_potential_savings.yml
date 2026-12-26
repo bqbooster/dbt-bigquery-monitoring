@@ -3,8 +3,9 @@ version: 2
 models:
   - name: dataset_with_potential_savings
     description: >
-      A model that identifies tables with a better pricing model under logical billing, 
-      compared to physical billing, by evaluating the difference in storage costs.
+      The datasets that would cost less under the other storage billing model (logical or physical).
+      The billing model is set per dataset, so the savings count all its base tables, including those
+      that would cost more after the switch. Clones, snapshots and materialized views are left out.
     config:
       meta:
         label: "Better Pricing Model (Logical)"
@@ -14,22 +15,83 @@ models:
       - name: project_id
         description: The ID of the BigQuery project.
       - name: dataset_id
-        description: The ID of the dataset containing the table.
-      - name: table_id
-        description: The ID of the table being analyzed.
+        description: The ID of the dataset.
+      - name: storage_billing_model
+        description: The current storage billing model of the dataset (LOGICAL or PHYSICAL).
       - name: total_logical_tb
-        description: The total size of the table in terabytes, as calculated by logical bytes.
+        description: The total size of the base tables of the dataset in terabytes, as calculated by logical bytes.
       - name: total_physical_tb
-        description: The total size of the table in terabytes, as calculated by physical bytes.
+        description: The total size of the base tables of the dataset in terabytes, as calculated by physical bytes.
       - name: logical_cost_monthly_forecast
-        description: The forecasted monthly storage cost for the table under the logical billing model.
+        description: The forecasted monthly storage cost of the base tables of the dataset under the logical billing model.
       - name: physical_cost_monthly_forecast
-        description: The forecasted monthly storage cost under the physical billing model, in the reference currency (default values are in dollars). Active physical bytes (which include time travel bytes) and fail-safe bytes are charged at the active physical price, long-term physical bytes at the long-term physical price.
+        description: The forecasted monthly storage cost of the base tables of the dataset under the physical billing model, in the reference currency (default values are in dollars). Active physical bytes (which include time travel bytes) and fail-safe bytes are charged at the active physical price, long-term physical bytes at the long-term physical price.
       - name: storage_pricing_model_difference
-        description: The difference between the storage pricing model and the default pricing model
+        description: The absolute difference between the logical and physical forecasts of the dataset.
       - name: logical_part_potential_savings
-        description: The part of potential savings for the storage of the dataset that would benefit from logical billing model
+        description: The savings of only the tables that would cost less under logical billing. NULL if the dataset already uses logical billing.
       - name: physical_part_potential_savings
-        description: The part of potential savings for the storage of the dataset that would benefit from logical billing model
+        description: The savings of only the tables that would cost less under physical billing. NULL if the dataset already uses physical billing.
+      - name: maximum_potential_savings
+        description: The savings of only the tables that would cost less after the switch. The dataset cannot reach it if other tables would cost more. Use potential_savings to decide.
+      - name: optimal_storage_billing_model
+        description: The storage billing model with the lower forecast for the whole dataset.
       - name: potential_savings
-        description: Potential savings leveraging the right storage billing model on each table of the
+        description: The monthly savings if the dataset switches to optimal_storage_billing_model, net of the tables that would cost more.
+
+unit_tests:
+  - name: dataset_with_potential_savings_counts_tables_that_lose
+    description: >
+      A switch applies to the whole dataset, so the tables that would cost more reduce its savings.
+      A dataset where they outweigh the gains is not listed.
+    model: dataset_with_potential_savings
+    given:
+      - input: ref('storage_with_cost')
+        format: sql
+        rows: |
+          SELECT
+            'p1' AS project_id,
+            'gain_and_loss' AS dataset_id,
+            'LOGICAL' AS storage_billing_model,
+            'BASE TABLE' AS table_type,
+            1.0 AS total_logical_tb,
+            0.5 AS total_physical_tb,
+            20.0 AS logical_cost_monthly_forecast,
+            10.0 AS physical_cost_monthly_forecast,
+            10.0 AS storage_pricing_model_difference,
+            'PHYSICAL' AS optimal_storage_billing_model,
+            10.0 AS potential_savings
+          UNION ALL
+          SELECT 'p1', 'gain_and_loss', 'LOGICAL', 'BASE TABLE', 1.0, 0.5, 2.0, 6.0, 4.0, 'LOGICAL', NULL
+          UNION ALL
+          SELECT 'p1', 'gain_and_loss', 'LOGICAL', 'CLONE', 1.0, 0.5, 500.0, 1.0, 499.0, 'PHYSICAL', 499.0
+          UNION ALL
+          SELECT 'p1', 'more_loss_than_gain', 'LOGICAL', 'BASE TABLE', 1.0, 0.5, 5.0, 2.0, 3.0, 'PHYSICAL', 3.0
+          UNION ALL
+          SELECT 'p1', 'more_loss_than_gain', 'LOGICAL', 'BASE TABLE', 1.0, 0.5, 3.0, 8.0, 5.0, 'LOGICAL', NULL
+          UNION ALL
+          SELECT 'p1', 'back_to_logical', 'PHYSICAL', 'BASE TABLE', 1.0, 0.5, 5.0, 8.0, 3.0, 'LOGICAL', 3.0
+          UNION ALL
+          SELECT 'p1', 'back_to_logical', 'PHYSICAL', 'BASE TABLE', 1.0, 0.5, 4.0, 3.0, 1.0, 'PHYSICAL', NULL
+          UNION ALL
+          SELECT 'p1', 'already_optimal', 'PHYSICAL', 'BASE TABLE', 1.0, 0.5, 9.0, 1.0, 8.0, 'PHYSICAL', NULL
+    expect:
+      rows:
+        - dataset_id: gain_and_loss
+          total_logical_tb: 2.0
+          logical_cost_monthly_forecast: 22.0
+          physical_cost_monthly_forecast: 16.0
+          optimal_storage_billing_model: PHYSICAL
+          logical_part_potential_savings: null
+          physical_part_potential_savings: 10.0
+          maximum_potential_savings: 10.0
+          potential_savings: 6.0
+        - dataset_id: back_to_logical
+          total_logical_tb: 2.0
+          logical_cost_monthly_forecast: 9.0
+          physical_cost_monthly_forecast: 11.0
+          optimal_storage_billing_model: LOGICAL
+          logical_part_potential_savings: 3.0
+          physical_part_potential_savings: null
+          maximum_potential_savings: 3.0
+          potential_savings: 2.0

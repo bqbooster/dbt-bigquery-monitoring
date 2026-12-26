@@ -102,8 +102,10 @@
 {#- Incremental case or full refresh if existing -#}
 {% if existing_relation is not none %}
   {#- with partitioned data special where condition #}
+  {% set reprocess_window_hours = dbt_bigquery_monitoring_variable_jobs_reprocess_window_hours() %}
+  {% set reprocess_window = ' - INTERVAL ' ~ reprocess_window_hours ~ ' HOUR' if reprocess_window_hours > 0 else '' %}
   {% if partition_config is not none and max_partition_value is not none and max_partition_value | length > 0 %}
-    {% set where_condition = 'WHERE ' ~ partition_config.field ~ ' >= GREATEST(TIMESTAMP_TRUNC("' ~ max_partition_value ~ '", HOUR), TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ' ~ initial_backfill_days ~ ' DAY))' %}
+    {% set where_condition = 'WHERE ' ~ partition_config.field ~ ' >= GREATEST(TIMESTAMP_TRUNC("' ~ max_partition_value ~ '", HOUR)' ~ reprocess_window ~ ', TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ' ~ initial_backfill_days ~ ' DAY))' %}
   {% elif partition_config is not none %}
     {% set where_condition = 'WHERE ' ~ partition_config.field ~ ' >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL ' ~ initial_backfill_days ~ ' DAY)' %}
   {% else %}

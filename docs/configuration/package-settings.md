@@ -129,6 +129,7 @@ Views that read `jobs_with_cost` directly cover that same window: `jobs_by_proje
 | `lookback_window_days` | `DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS` | Monitoring window in days. `jobs_with_cost` keeps only this many days. | `7` |
 | `initial_backfill_days` | `DBT_BQ_MONITORING_INITIAL_BACKFILL_DAYS` | Days of history `project_by_project_table` loads on the first build, on full refresh, and as the furthest incremental catch-up (the greater of the current max partition and this many days). Does not follow `lookback_window_days`. Integer from 1 to 166 (`166 * 24 = 3984` hourly partitions, under BigQuery's 4000-partition insert limit). `0`, negatives, values above 166, and non-integer strings fail compilation. An environment variable may be a digit string such as `"166"`. | `166` |
 | `table_reference_retention_days` | `DBT_BQ_MONITORING_TABLE_REFERENCE_RETENTION_DAYS` | Requires a version after 0.28.0. Days of history kept by `table_reference_incremental`, which gives `unused_tables` its `last_used_date`. Integer greater than or equal to `lookback_window_days`; other values fail compilation. See [table usage history](#table-usage-history) before you change it | `lookback_window_days` |
+| `jobs_reprocess_window_hours` | `DBT_BQ_MONITORING_JOBS_REPROCESS_WINDOW_HOURS` | Requires a version after 0.28.0. Hours before the last loaded partition that each run reads and rewrites again, to count jobs that were still running during an earlier run. Integer from `0` to `24 * lookback_window_days`; other values fail compilation. `6` is a good start. See [jobs still running during a run](#jobs-still-running-during-a-run) | `0` (off) |
 | `lookback_incremental_billing_window_days` | `DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS` | Days of billing export that `compute_billing_per_hour` and `storage_billing_per_hour` re-read on each incremental run, to pick up late billing rows. Only used when the [billing export](/configuration/gcp-billing) is enabled | `3` |
 | `output_materialization` | `DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION` | Has an effect only in versions after 0.28.0. `table` or `view`, for `dataset_with_cost`, `dbt_bigquery_monitoring_options`, `most_repeated_models` and `unused_tables` only. Other values fail compilation. See [output materialization](#output-materialization) | `table` |
 | `output_limit_size` | `DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE` | Row limit (and rank cut-off) of the "top N" datamarts such as `most_expensive_jobs`, `slowest_jobs`, `most_expensive_users`, `most_expensive_tables` or `cost_by_label` | `1000` |
@@ -172,6 +173,30 @@ dbt run --full-refresh -s jobs_with_cost table_reference_incremental \
 This scans 90 days of jobs, and loads only the days your job source still holds. Environment variables take precedence over `--vars`, so unset them for this command.
 
 A later full refresh of `table_reference_incremental` without that longer lookback drops the accumulated history and reloads only `lookback_window_days`.
+
+### Jobs still running during a run
+
+`jobs_reprocess_window_hours` requires a version after 0.28.0.
+
+The job tables only count finished jobs, in the hour the job was created. By default a run reads again from the last loaded hour. A job created before that hour and still running during the previous run is therefore never counted, and its cost is missing.
+
+Set a window to read the hours before it again on each run:
+
+```yml
+vars:
+  jobs_reprocess_window_hours: 6
+```
+
+A job is then counted once, with its final values, as long as it finishes within that many hours of its creation, queue time included. Pick a value above the duration of your longest usual jobs: 6 hours is a good start, as it is the [execution time limit](https://cloud.google.com/bigquery/quotas#query_jobs) of a BigQuery query.
+
+- **It covers** the job-level, per-minute, hourly and daily tables that read jobs, `table_reference_incremental`, and in project mode the partitioned `INFORMATION_SCHEMA` tables (jobs, timelines, sessions and shared dataset usage). It does not change the tables fed by the [billing export](/configuration/gcp-billing).
+- **It rewrites whole partitions.** Tables partitioned by day read again every day that the window touches. A partition that its source no longer holds in full is left as it is.
+- **It does not repair the past.** Jobs missed before you turn it on, or longer than the window, stay missing.
+- **It costs more.** Each run reads more job history and replaces more partitions. The more often you run the package, the more this adds up.
+- **Keep it well below `lookback_window_days`.** A job that leaves the lookback before a run sees it finished cannot be counted.
+- **In project mode**, the hours of the window are deleted, then loaded again project by project. If a project's query fails, or if you remove a project from `input_gcp_projects`, those hours are missing for that project.
+
+No full refresh is needed to turn it on or off.
 
 ### Client type
 

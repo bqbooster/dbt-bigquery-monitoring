@@ -39,3 +39,54 @@ models:
                 description: Indicates if the job is pending.
               - name: running
                 description: Indicates if the job is running.
+
+unit_tests:
+  - name: compute_cost_per_hour_reprocesses_whole_days
+    description: >
+      The window goes back to the day before. insert_overwrite replaces that whole
+      day, so all its minutes are read, including those before the window.
+    model: compute_cost_per_hour
+    overrides:
+      vars:
+        lookback_window_days: 7
+        output_partition_expiration_days: 365
+        jobs_reprocess_window_hours: 6
+      macros:
+        is_incremental: true
+    # A real run declares _dbt_max_partition as a variable. Here it is a column of
+    # the input: the newest hour loaded at the previous run.
+    given:
+      - input: ref('compute_cost_per_minute')
+        format: sql
+        rows: |
+          SELECT
+            m.label AS project_id,
+            m.created AS minute,
+            'r1' AS reservation_id,
+            m.cost AS total_query_cost,
+            0 AS failing_query_cost,
+            1000 AS total_bytes_processed,
+            1000 AS total_bytes_billed,
+            100 AS total_slot_ms,
+            1 AS query_count,
+            1 AS unique_users,
+            1 AS unique_sessions,
+            0 AS cache_hits,
+            60 AS avg_duration_seconds,
+            STRUCT(1 AS done, 0 AS running, 0 AS pending) AS job_state,
+            TIMESTAMP_ADD(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 2 HOUR) AS _dbt_max_partition
+          FROM UNNEST([
+            STRUCT('two_days_before' AS label, 1 AS cost, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 25 HOUR) AS created),
+            STRUCT('day_before_out_of_window', 2, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 23 HOUR)),
+            STRUCT('day_before_in_window', 3, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 2 HOUR)),
+            STRUCT('last_day', 4, TIMESTAMP_ADD(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 1 HOUR))
+          ]) AS m
+      # dbt requires this input as soon as is_incremental is true. The model does not read it.
+      - input: this
+        format: sql
+        rows: SELECT 1 AS unused
+    expect:
+      rows:
+        - {project_id: "day_before_out_of_window", query_count: 1, total_query_cost: 2}
+        - {project_id: "day_before_in_window", query_count: 1, total_query_cost: 3}
+        - {project_id: "last_day", query_count: 1, total_query_cost: 4}

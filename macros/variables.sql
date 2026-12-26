@@ -233,6 +233,26 @@
     {{ return(days) }}
 {% endmacro %}
 
+{#
+  Hours before the last loaded partition that every incremental run of the job
+  tables reads and rewrites again, so that a job still running during a run is
+  counted once it is done. 0 (default) keeps the run on the last partition only.
+#}
+{% macro dbt_bigquery_monitoring_variable_jobs_reprocess_window_hours() %}
+    {% set raw_hours = dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('jobs_reprocess_window_hours', 'DBT_BQ_MONITORING_JOBS_REPROCESS_WINDOW_HOURS', 0) %}
+    {% set max_hours = (dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_lookback_window_days() | int) * 24 %}
+    {#- Env vars arrive as strings. The round trip rejects blanks, decimals, and text. -#}
+    {% set text = raw_hours | string | trim %}
+    {% set hours = text | int(default=-1) %}
+    {% if hours | string != text or hours < 0 or hours > max_hours %}
+        {% do exceptions.raise_compiler_error(
+            "jobs_reprocess_window_hours must be an integer from 0 to 24 * lookback_window_days ("
+            ~ max_hours ~ "), got: " ~ raw_hours
+        ) %}
+    {% endif %}
+    {{ return(hours) }}
+{% endmacro %}
+
 /* Billing data can be late, a safe window is to refresh data for the past 3 days */
 {% macro dbt_bigquery_monitoring_variable_lookback_incremental_billing_window_days() %}
     {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('lookback_incremental_billing_window_days', 'DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS', 3) | as_number) }}
@@ -400,6 +420,7 @@
         {'dbt_var': 'lookback_window_days', 'env_var': 'DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS', 'default': 7, 'format': 'string'},
         {'dbt_var': 'initial_backfill_days', 'env_var': 'DBT_BQ_MONITORING_INITIAL_BACKFILL_DAYS', 'default': 166, 'format': 'string'},
         {'dbt_var': 'table_reference_retention_days', 'env_var': 'DBT_BQ_MONITORING_TABLE_REFERENCE_RETENTION_DAYS', 'default': dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_lookback_window_days(), 'format': 'string'},
+        {'dbt_var': 'jobs_reprocess_window_hours', 'env_var': 'DBT_BQ_MONITORING_JOBS_REPROCESS_WINDOW_HOURS', 'default': 0, 'format': 'string'},
         {'dbt_var': 'lookback_incremental_billing_window_days', 'env_var': 'DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS', 'default': 3, 'format': 'string'},
         {'dbt_var': 'output_materialization', 'env_var': 'DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION', 'default': 'table', 'format': 'string'},
         {'dbt_var': 'output_limit_size', 'env_var': 'DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE', 'default': 1000, 'format': 'string'},

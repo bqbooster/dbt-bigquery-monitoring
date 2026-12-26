@@ -53,3 +53,99 @@ models:
               - name: count
                 data_type: int64
                 description: Number of jobs of this type
+
+unit_tests:
+  - name: users_costs_incremental_reprocesses_finished_jobs
+    description: >
+      With a 6 hour window, the hour of a job that was still running is read again in
+      full: the job is counted once with its final cost, next to the jobs already loaded.
+    model: users_costs_incremental
+    overrides:
+      vars:
+        lookback_window_days: 7
+        jobs_reprocess_window_hours: 6
+      macros:
+        is_incremental: true
+    # A real run declares _dbt_max_partition as a variable. Here it is a column of
+    # the input: the hour of the newest job at the previous run.
+    given:
+      - input: ref('jobs_with_cost')
+        format: sql
+        rows: |
+          SELECT
+            job.label AS user_email,
+            job.state,
+            job.cost AS query_cost,
+            job.created AS creation_time,
+            job.created AS hour,
+            100 AS total_slot_ms,
+            FALSE AS cache_hit,
+            CAST(NULL AS STRING) AS error_result,
+            'p1' AS project_id,
+            'r1' AS reservation_id,
+            60 AS total_time_seconds,
+            1000 AS total_bytes_processed,
+            'QUERY' AS job_type,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS _dbt_max_partition
+          FROM UNNEST([
+            STRUCT('done_before' AS label, 'DONE' AS state, 1 AS cost, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 5 HOUR) AS created),
+            STRUCT('was_running', 'DONE', 5, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 5 HOUR)),
+            STRUCT('still_running', 'RUNNING', 7, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 5 HOUR)),
+            STRUCT('last_partition', 'DONE', 2, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR)),
+            STRUCT('before_window', 'DONE', 3, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 8 HOUR))
+          ]) AS job
+      # dbt requires this input as soon as is_incremental is true. The model does not read it.
+      - input: this
+        format: sql
+        rows: SELECT 1 AS unused
+    expect:
+      rows:
+        - {user_email: "done_before", query_count: 1, total_query_cost: 1}
+        - {user_email: "was_running", query_count: 1, total_query_cost: 5}
+        - {user_email: "last_partition", query_count: 1, total_query_cost: 2}
+
+  - name: users_costs_incremental_reads_the_last_partition_by_default
+    description: >
+      Without a window, a run only reads the last loaded hour again.
+    model: users_costs_incremental
+    overrides:
+      vars:
+        lookback_window_days: 7
+        jobs_reprocess_window_hours: 0
+      macros:
+        is_incremental: true
+    # A real run declares _dbt_max_partition as a variable. Here it is a column of
+    # the input: the hour of the newest job at the previous run.
+    given:
+      - input: ref('jobs_with_cost')
+        format: sql
+        rows: |
+          SELECT
+            job.label AS user_email,
+            job.state,
+            job.cost AS query_cost,
+            job.created AS creation_time,
+            job.created AS hour,
+            100 AS total_slot_ms,
+            FALSE AS cache_hit,
+            CAST(NULL AS STRING) AS error_result,
+            'p1' AS project_id,
+            'r1' AS reservation_id,
+            60 AS total_time_seconds,
+            1000 AS total_bytes_processed,
+            'QUERY' AS job_type,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS _dbt_max_partition
+          FROM UNNEST([
+            STRUCT('done_before' AS label, 'DONE' AS state, 1 AS cost, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 5 HOUR) AS created),
+            STRUCT('was_running', 'DONE', 5, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 5 HOUR)),
+            STRUCT('still_running', 'RUNNING', 7, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 5 HOUR)),
+            STRUCT('last_partition', 'DONE', 2, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR)),
+            STRUCT('before_window', 'DONE', 3, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 8 HOUR))
+          ]) AS job
+      # dbt requires this input as soon as is_incremental is true. The model does not read it.
+      - input: this
+        format: sql
+        rows: SELECT 1 AS unused
+    expect:
+      rows:
+        - {user_email: "last_partition", query_count: 1, total_query_cost: 2}

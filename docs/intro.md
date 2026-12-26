@@ -25,7 +25,7 @@ In a modern data stack, BigQuery costs and performance complexity can grow rapid
 The package works by ingesting raw metadata logs and transforming them into:
 1.  **Base Models**: Cleaned and standardized logs.
 2.  **Intermediate Models**: Enriched data (e.g. joining jobs with their cost).
-3.  **Datamarts**: High-level tables ready for BI tools (e.g. `compute_cost_per_hour`, `most_expensive_models`).
+3.  **Datamarts**: High-level tables ready for BI tools (e.g. `compute_cost_per_hour_view`, `most_expensive_models`).
 
 > ➡️ See the [Architecture](/architecture) page for a detailed diagram.
 

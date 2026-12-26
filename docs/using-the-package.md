@@ -17,7 +17,7 @@ The package provides high-level datamarts designed to be easily consumed by BI t
 
 High-level metrics for executives and managers.
 
-*   `global.daily_spend`: Aggregated daily cost for both Compute and Storage.
+*   `global.daily_spend`: Daily cost per category. Compute is always included (from the billing export when enabled, else estimated); storage only with the [billing export](/configuration/gcp-billing).
 *   `global.dbt_bigquery_monitoring_options`: Current configuration of the package.
 
 ### ⚡ Compute Analysis
@@ -25,8 +25,8 @@ High-level metrics for executives and managers.
 Analyze query costs, performance, and user behavior.
 
 #### Costs & Pricing
-*   `compute.cost.compute_cost_per_hour`: Detailed hourly breakdown of compute costs.
-*   `compute.cost.compute_cost_per_minute`: Finer granularity for spotting cost spikes.
+*   `compute.time.compute_cost_per_hour_view`: Detailed hourly breakdown of compute costs.
+*   `compute.time.compute_cost_per_minute_view`: Finer granularity for spotting cost spikes.
 *   `compute.jobs.query_with_better_pricing_using_flat_pricing_view`: Identifies queries that would be cheaper under a flat-rate (slot-based) model.
 *   `compute.jobs.query_with_better_pricing_using_on_demand_view`: Identifies queries that would be cheaper under on-demand pricing.
 
@@ -39,22 +39,22 @@ Analyze query costs, performance, and user behavior.
 *   `compute.models.most_expensive_models`: (Requires Query Comments) Which dbt models are the most expensive to run?
 
 #### BI Engine
-*   `compute.bi_engine.bi_engine_usage_per_minute`: Monitoring BI Engine acceleration and fallback rates.
+*   `compute.bi_engine.bi_engine_materialized_view_analysis`: BI Engine usage and materialized view effectiveness per project, over the lookback window.
 
 ### 💾 Storage Analysis
 
 Monitor storage growth, costs, and optimization opportunities.
 
 #### Costs & Optimization
-*   `storage.storage_billing_per_hour`: Hourly storage costs.
+*   `storage.storage_billing_per_hour`: Hourly storage costs from the [billing export](/configuration/gcp-billing) (only when it is enabled).
 *   `storage.dataset_with_cost`: Aggregated cost by dataset.
 *   `storage.most_expensive_tables`: Top tables by storage cost.
-*   `storage.unused_tables`: Tables that haven't been queried recently (candidates for deletion/archival).
+*   `storage.unused_tables`: Every table with its last-used date within the kept job history (a null date means no query referenced it in that window).
 *   `storage.read_heavy_tables`: Tables with high read/write ratios.
 
 #### Billing Models
-*   `storage.table_with_better_pricing_on_logical_billing_model`: Tables where logical (uncompressed) billing would be cheaper.
-*   `storage.table_with_better_pricing_on_physical_billing_model`: Tables where physical (compressed) billing would be cheaper.
+*   `storage.table_with_potential_savings`: Tables where the other storage billing model (logical or physical) would be cheaper.
+*   `storage.dataset_with_potential_savings`: The same comparison per dataset.
 
 ---
 
@@ -62,7 +62,7 @@ Monitor storage growth, costs, and optimization opportunities.
 
 The package exposes Google's `INFORMATION_SCHEMA` views as standard dbt models. This allows you to query metadata across multiple projects seamlessly.
 
-> **Note**: These models are materialized as `ephemeral` (or `incremental` in project mode), except `information_schema_partitions`, which is a table so datasets with more than 1000 tables can be queried in batches. See [package settings](/configuration/package-settings).
+> **Note**: In region mode these models are `ephemeral` (reference them with `ref()`), except the 3 project-options views and `information_schema_partitions`, a table so that datasets with more than 1000 tables can be queried in batches. In project mode they are tables loaded project by project. See [architecture](/architecture#materialization-strategy).
 
 ### Usage Example
 
@@ -79,7 +79,7 @@ LIMIT 10
 (Prefix all refs with `information_schema_`)
 
 **Jobs & Performance**
-*   `jobs`, `jobs_by_project`, `jobs_by_user`, `jobs_by_folder`
+*   `jobs`, `jobs_by_project`, `jobs_by_user` (`jobs_by_folder` and `jobs_by_organization` are disabled by default)
 *   `jobs_by_project` is enabled. In project mode it repeats the `jobs` scan because BigQuery treats `JOBS` and `JOBS_BY_PROJECT` as the same view. Set `+enabled: false` on `information_schema_jobs_by_project` in your root `dbt_project.yml` if you do not query it.
 *   `jobs_timeline` (visualize concurrency)
 
@@ -101,9 +101,20 @@ LIMIT 10
 *   `reservations_timeline` (capacity over time)
 *   `failover_history` (managed disaster-recovery failovers; preview, disabled by default)
 *   `bi_capacities` (BI Engine)
-*   `effective_project_options`
+*   `project_options`, `effective_project_options`, `project_options_changes` (views in region mode)
 
-Enable a model that is disabled by default from your root `dbt_project.yml`:
+### Models disabled by default
+
+These models are built only if you enable them:
+
+| Models | Why they are off |
+|---|---|
+| `row_access_policies` | Needs [more rights](/required-rights) |
+| `ai_indexes`, `ai_index_columns`, `search_index_storage_usage_timeline_by_folder`, `failover_history` | Preview views |
+| `*_by_folder` (jobs, jobs_timeline, streaming_timeline, write_api_timeline, table_storage, table_storage_usage_timeline) | Need folder-level rights. Tag `dbt-bigquery-monitoring-information-schema-by-folder` |
+| `*_by_organization` (jobs, jobs_timeline, streaming_timeline, write_api_timeline, table_storage, table_storage_usage_timeline, search_indexes, recommendations) | Need a Google Cloud organization and organization-level rights. Tag `dbt-bigquery-monitoring-information-schema-by-organization` |
+
+Enable one from your root `dbt_project.yml`, under the model's folder in `models/information_schema/`, with a literal boolean:
 
 ```yaml
 models:
@@ -111,6 +122,9 @@ models:
     information_schema:
       access_control:
         information_schema_row_access_policies:
+          +enabled: true
+      jobs:
+        information_schema_jobs_by_organization:
           +enabled: true
 ```
 

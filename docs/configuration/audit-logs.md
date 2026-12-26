@@ -5,16 +5,19 @@ slug: /configuration/audit-logs
 
 # GCP BigQuery audit logs
 
-In this mode, the package monitors BigQuery job events written to a Cloud Logging export in BigQuery,
-instead of (or in addition to) `INFORMATION_SCHEMA.JOBS`.
+In this mode, the package monitors BigQuery job events written to a Cloud Logging export in BigQuery.
+With `enable_gcp_bigquery_audit_logs: true` alone, the audit logs replace `INFORMATION_SCHEMA.JOBS`
+as the source of `jobs_with_cost`. With `should_combine_audit_logs_and_information_schema: true` as well,
+the package keeps the audit log jobs and enriches them with the matching `INFORMATION_SCHEMA.JOBS` rows.
 
 Not sure which to use? See the [audit logs vs Information Schema](/audit-logs-vs-information-schema) comparison.
 
 :::tip
 
-For maximum coverage, enable **both** audit logs and INFORMATION_SCHEMA by setting
+To get fields that only INFORMATION_SCHEMA has (BI Engine details, job insights), set
 `should_combine_audit_logs_and_information_schema: true`. Audit logs give you long retention
-and column-level user tracking; INFORMATION_SCHEMA gives you BI Engine details and job insights.
+and cross-project coverage through the sink. In combined mode the audit logs are the base: a job that
+is not in the audit logs is not in `jobs_with_cost`.
 
 :::
 
@@ -33,7 +36,7 @@ flowchart LR
         SE["cloudaudit_googleapis_com_system_event\nTable expiration"]
     end
 
-    PKG["dbt-bigquery-monitoring\nbigquery_audit_logs_v2"]
+    PKG["dbt-bigquery-monitoring\njobs_from_audit_logs"]
     DM["Datamarts"]
 
     BQ --> CL
@@ -85,6 +88,7 @@ gcloud logging sinks create bq-audit-logs-sink \
   bigquery.googleapis.com/projects/MY_LOG_PROJECT/datasets/MY_AUDIT_DATASET \
   --organization=MY_ORG_ID \
   --include-children \
+  --use-partitioned-tables \
   --log-filter='protoPayload.serviceName="bigquery.googleapis.com"'
 ```
 
@@ -94,6 +98,7 @@ Or use the [GCP Console](https://console.cloud.google.com/logs/router) to create
 2. Set the sink destination to **BigQuery dataset**
 3. Use the filter: `protoPayload.serviceName="bigquery.googleapis.com"`
 4. Enable **aggregated sink** to capture logs from all projects in your org
+5. Select **Use partitioned tables**
 
 After creation, grant the sink's service account **BigQuery Data Editor** access on the destination dataset.
 
@@ -109,11 +114,12 @@ those columns.
 Job labels used in cost datamarts come from `protopayload_auditlog.metadataJson`
 (`$.labels` / job config labels), not from the top-level LogEntry `labels` column.
 
-:::tip
+:::warning
 
-Use **partitioned tables** (not date-sharded) when creating the sink — it's the recommended
-approach for easier querying and better performance. Set a partition expiration to control
-storage costs.
+The sink must write **partitioned tables**. The package reads
+`<storage_project>.<dataset>.<table>` exactly, with no wildcard, so date-sharded tables
+(one table per day with a date suffix) are not read. Set a partition expiration on the
+destination tables to control storage costs.
 
 :::
 
@@ -155,7 +161,6 @@ export DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE="cloudaudit_googleapis_co
 | `gcp_bigquery_audit_logs_dataset` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_DATASET` | Dataset where logs are exported | required if enabled |
 | `gcp_bigquery_audit_logs_table` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE` | Table name to read from | `cloudaudit_googleapis_com_data_access` |
 | `should_combine_audit_logs_and_information_schema` | `DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA` | Merge audit logs + INFORMATION_SCHEMA | `false` |
-| `google_information_schema_model_materialization` | `DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION` | Materialization for INFORMATION_SCHEMA models | `ephemeral` |
 
 ---
 
@@ -165,8 +170,8 @@ export DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE="cloudaudit_googleapis_co
 # Check variables are resolved correctly
 dbt run-operation debug_dbt_bigquery_monitoring_variables
 
-# Run the base audit log model
-dbt run -s bigquery_audit_logs_v2
+# Build the audit log jobs view (bigquery_audit_logs_v2 is ephemeral and cannot be run on its own)
+dbt run -s jobs_from_audit_logs
 ```
 
 Then verify data is flowing:

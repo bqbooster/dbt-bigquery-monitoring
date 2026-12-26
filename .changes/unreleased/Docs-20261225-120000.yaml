@@ -1,0 +1,6 @@
+kind: Docs
+body: Fix wrong model names, column examples and materializations in the docs, document combined audit logs mode, billing and audit log table names, permissions per view and models disabled by default, and add an upgrading page with full refresh safety, data retention and known limits
+time: 2026-12-25T12:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

@@ -5,8 +5,16 @@ slug: /datamarts
 
 # Monitoring Datamarts
 
-The package provides **34 ready-to-use datamarts** organized into four groups: Global, Compute, dbt models, and Storage.
+The package provides ready-to-use datamarts organized into four groups: Global, Compute, dbt models, and Storage.
 Each datamart is designed for direct BI tool consumption (Looker, Tableau, Superset) or ad-hoc SQL analysis.
+
+The SQL examples use `{{ ref('...') }}`, so they run inside your dbt project (for example with `dbt show --inline "<query>"`). To run them in the BigQuery console, replace each `ref` with the full table name: `<project>.<dataset>.<model_name>`.
+
+:::note Retention
+
+Most job-level datamarts (`most_expensive_jobs`, `slowest_jobs`, `most_expensive_users`, `most_expensive_models`, `job_performance_insights`, and the table usage datamarts) read intermediate tables that keep only `lookback_window_days` of data (7 days by default). Hourly and per-minute cost tables keep `output_partition_expiration_days` (365 days by default). See [Data retention](/upgrading#data-retention).
+
+:::
 
 ```mermaid
 mindmap
@@ -27,13 +35,13 @@ mindmap
         job_timeline_analysis
         materialization_candidates
         cost_per_project
-        query_with_better_pricing_flat
-        query_with_better_pricing_on_demand
+        query_with_better_pricing_using_flat_pricing_view
+        query_with_better_pricing_using_on_demand_view
       Users
         most_expensive_users
       Time
-        compute_cost_per_hour
-        compute_cost_per_minute
+        compute_cost_per_hour_view
+        compute_cost_per_minute_view
       Labels
         cost_by_label
       BI Engine
@@ -73,6 +81,7 @@ High-level spending overview across all GCP projects, combining compute and stor
 
 Your top-level daily cost summary. Aggregates compute and storage spending by day.
 Uses **actual billing data** when GCP billing export is enabled, otherwise falls back to pricing formula estimates.
+The storage category comes only from the billing export: without it, `daily_spend` contains compute only. `day` is a `TIMESTAMP` truncated to the day.
 
 ```sql
 -- Total spend per category over the last 30 days
@@ -175,7 +184,7 @@ Analyze individual query jobs: cost, performance, failures, and pricing optimiza
 
 Lists the most expensive individual queries ranked by cost. The go-to view for identifying cost outliers and rogue queries.
 
-**Key columns:** `job_id`, `user_email`, `project_id`, `query`, `query_cost`, `total_slot_ms`, `total_bytes_billed`, `creation_time`
+**Key columns:** `job_id`, `user_email`, `project_id`, `query`, `query_cost`, `total_slot_ms`, `total_bytes_billed`, `hour`
 
 ```sql
 -- Queries costing more than $1 in the last 7 days
@@ -462,7 +471,7 @@ SELECT
   project_id,
   ROUND(total_query_cost, 4) AS cost_usd,
   query_count,
-  ROUND(cache_hit_ratio * 100, 1) AS cache_hit_pct
+  ROUND(SAFE_DIVIDE(cache_hits, query_count) * 100, 1) AS cache_hit_pct
 FROM {{ ref('compute_cost_per_hour_view') }}
 WHERE hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)
 ORDER BY hour DESC
@@ -633,12 +642,12 @@ LIMIT 10
 
 ### `unused_tables`
 
-All tables with their last-used date (from query history). Null `last_used_date` means the table has never been queried. Prime candidates for archival or deletion.
+All tables with their last-used date, taken from `table_reference_incremental`. That table keeps only `lookback_window_days` of job references (7 days by default), so a null `last_used_date` means the table was not referenced by a job within that window, not that it was never queried. Check a longer history before you archive or delete a table.
 
 **Key columns:** `project_id`, `dataset_id`, `table_id`, `last_used_date`, `cost_monthly_forecast`, `total_rows`, `total_logical_bytes`, `storage_last_modified_time`
 
 ```sql
--- Tables costing > $5/month that haven't been queried in 90+ days
+-- Tables costing > $5/month that no job referenced within the lookback window
 SELECT
   CONCAT(project_id, '.', dataset_id, '.', table_id) AS full_table_path,
   DATE(last_used_date)       AS last_queried,
@@ -646,8 +655,7 @@ SELECT
   ROUND(cost_monthly_forecast, 2)  AS monthly_cost_usd,
   total_rows
 FROM {{ ref('unused_tables') }}
-WHERE (last_used_date IS NULL
-       OR last_used_date < TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 90 DAY))
+WHERE last_used_date IS NULL
   AND cost_monthly_forecast > 5
 ORDER BY monthly_cost_usd DESC
 ```
@@ -720,13 +728,12 @@ ORDER BY partition_count DESC
 
 Lists base tables where switching storage billing model (logical → physical or vice versa) would save money.
 
-**Key columns:** `project_id`, `dataset_id`, `table_id`, `storage_billing_model`, `optimal_storage_billing_model`, `logical_cost_monthly_forecast`, `physical_cost_monthly_forecast`, `potential_savings`
+**Key columns:** `project_id`, `dataset_id`, `table_id`, `optimal_storage_billing_model`, `logical_cost_monthly_forecast`, `physical_cost_monthly_forecast`, `potential_savings`
 
 ```sql
--- Tables where switching to physical billing saves the most
+-- Tables where switching billing model saves the most
 SELECT
   CONCAT(project_id, '.', dataset_id, '.', table_id) AS full_table_path,
-  storage_billing_model         AS current_model,
   optimal_storage_billing_model AS better_model,
   ROUND(potential_savings, 2)   AS savings_usd_per_month
 FROM {{ ref('table_with_potential_savings') }}

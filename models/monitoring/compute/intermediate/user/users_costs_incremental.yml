@@ -149,3 +149,52 @@ unit_tests:
     expect:
       rows:
         - {user_email: "last_partition", query_count: 1, total_query_cost: 2}
+
+  - name: users_costs_incremental_keeps_audit_log_jobs_created_earlier
+    description: >
+      With audit logs, hour is the hour of the log entry. The last partition is
+      replaced, so it is read by hour: the jobs created before it stay counted.
+    model: users_costs_incremental
+    overrides:
+      vars:
+        lookback_window_days: 7
+        jobs_reprocess_window_hours: 0
+        enable_gcp_bigquery_audit_logs: true
+      macros:
+        is_incremental: true
+    # A real run declares _dbt_max_partition as a variable. Here it is a column of
+    # the input: the newest log hour at the previous run.
+    given:
+      - input: ref('jobs_with_cost')
+        format: sql
+        rows: |
+          SELECT
+            job.label AS user_email,
+            'DONE' AS state,
+            job.cost AS query_cost,
+            job.created AS creation_time,
+            job.logged AS hour,
+            100 AS total_slot_ms,
+            FALSE AS cache_hit,
+            CAST(NULL AS STRING) AS error_result,
+            'p1' AS project_id,
+            'r1' AS reservation_id,
+            60 AS total_time_seconds,
+            1000 AS total_bytes_processed,
+            'QUERY' AS job_type,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS _dbt_max_partition
+          FROM UNNEST([
+            STRUCT('created_and_logged_before' AS label, 1 AS cost, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 3 HOUR) AS created, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 2 HOUR) AS logged),
+            STRUCT('created_before_the_last_partition', 5, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 3 HOUR), TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR)),
+            STRUCT('last_partition', 2, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR)),
+            STRUCT('logged_since', 3, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 3 HOUR), TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR))
+          ]) AS job
+      # dbt requires this input as soon as is_incremental is true. The model does not read it.
+      - input: this
+        format: sql
+        rows: SELECT 1 AS unused
+    expect:
+      rows:
+        - {user_email: "created_before_the_last_partition", query_count: 1, total_query_cost: 5}
+        - {user_email: "last_partition", query_count: 1, total_query_cost: 2}
+        - {user_email: "logged_since", query_count: 1, total_query_cost: 3}

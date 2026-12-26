@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Read numeric settings given as environment variables as numbers. With DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS set, dbt Core failed to parse the project with "can only concatenate str (not "int") to str"'
+time: 2026-12-25T12:00:00.000000Z
+custom:
+    Author: Kayrnt
+    Issue: ""

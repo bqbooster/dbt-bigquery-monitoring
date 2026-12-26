@@ -17,9 +17,10 @@ flowchart LR
     end
 
     subgraph Package["dbt-bigquery-monitoring"]
-        JIS["jobs_from_information_schema"]
+        JIS["information_schema_jobs"]
         JAL["jobs_from_audit_logs"]
-        JWC["jobs_with_cost\n(unified view)"]
+        CMB["combined_jobs_inputs\n(audit logs LEFT JOIN\nINFORMATION_SCHEMA)"]
+        JWC["jobs_with_cost"]
     end
 
     subgraph Out["Datamarts"]
@@ -28,20 +29,29 @@ flowchart LR
 
     IS --> JIS
     AL --> JAL
-    JIS --> JWC
-    JAL --> JWC
+    JIS -- "default" --> JWC
+    JAL -- "audit logs only" --> JWC
+    JAL --> CMB
+    JIS --> CMB
+    CMB -- "combined" --> JWC
     JWC --> DM
 
     style IS fill:#f9d1c3,stroke:#e88366
     style AL fill:#f9d1c3,stroke:#e88366
     style JIS fill:#c3e2f9,stroke:#66a9e8
     style JAL fill:#c3e2f9,stroke:#66a9e8
+    style CMB fill:#c3e2f9,stroke:#66a9e8
     style JWC fill:#d4edda,stroke:#28a745
     style DM fill:#e2f9c3,stroke:#a9e866
 ```
 
-Set `should_combine_audit_logs_and_information_schema: true` in `dbt_project.yml` to merge
-both sources into the unified `jobs_with_cost` model.
+`jobs_with_cost` reads exactly one of three inputs:
+
+| `enable_gcp_bigquery_audit_logs` | `should_combine_audit_logs_and_information_schema` | Source of `jobs_with_cost` |
+|---|---|---|
+| `false` | ignored | `information_schema_jobs` |
+| `true` | `false` | `jobs_from_audit_logs` |
+| `true` | `true` | `combined_jobs_inputs` |
 
 ---
 
@@ -96,9 +106,12 @@ vars:
 
 ---
 
-## Option 3 — Both sources combined (recommended for full coverage)
+## Option 3 — Both sources combined
 
-Enable both and let the package merge them. Jobs found in only one source are still included.
+Enable both and let the package merge them. `combined_jobs_inputs` starts from the audit log jobs
+and adds the matching `INFORMATION_SCHEMA.JOBS` fields. A job that is only in `INFORMATION_SCHEMA.JOBS`
+(for example, from a project that the sink does not cover) is not included, so make sure the sink
+covers every project you want to monitor.
 
 ```yml
 # dbt_project.yml

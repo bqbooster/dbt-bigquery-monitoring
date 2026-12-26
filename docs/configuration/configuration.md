@@ -66,10 +66,15 @@ To find a job's region: open **Job history** in the BQ UI → click a job → lo
 
 ### Region mode (default)
 
-Monitor all BigQuery jobs in a single GCP region. This is the simplest setup.
-All `INFORMATION_SCHEMA` models are **ephemeral**, so they can be referenced directly in your own models.
+The package reads `region-<bq_region>.INFORMATION_SCHEMA` views without a project prefix, so BigQuery
+resolves them in the project that runs the dbt queries (the execution project of your dbt profile).
+This is the simplest setup.
 
-**When to use:** single project, or multiple projects all in the same region where your execution project equals the storage project.
+Most `INFORMATION_SCHEMA` models are **ephemeral**: reference them from your own models with `ref()`.
+The three project-options models are views, and `information_schema_partitions` is a table
+(see [the 1000-table limit](/configuration/package-settings#information_schemapartitions-1000-table-limit)).
+
+**When to use:** you monitor the project that runs dbt, in one region.
 
 ```yml
 # dbt_project.yml
@@ -116,8 +121,12 @@ You can pass projects in multiple ways — all are normalized internally to a li
 
 ```yml
 vars:
-  input_gcp_projects: 'single-project'                      # single project as string
-  input_gcp_projects: ['project-a', 'project-b']            # multiple projects as list
+  input_gcp_projects: 'single-project'          # single project as string
+```
+
+```yml
+vars:
+  input_gcp_projects: ['project-a', 'project-b']  # multiple projects as list
 ```
 
 **From the CLI:**
@@ -221,13 +230,21 @@ Once set, every query run by dbt will carry a structured comment like:
 
 ```json
 {
-  "dbt_version": "1.9.0",
   "app": "dbt",
-  "profile_name": "my_profile",
+  "dbt_bigquery_monitoring_version": "0.28.0",
+  "dbt_version": "1.10.0",
+  "project_name": "my_project",
   "target_name": "prod",
-  "node_id": "model.my_project.my_model"
+  "invocation_id": "…",
+  "node_name": "my_model",
+  "node_id": "model.my_project.my_model",
+  "node_resource_type": "model",
+  "materialized": "table",
+  "…": "…"
 }
 ```
+
+The full list of keys is in [`macros/set_query_comment.sql`](https://github.com/bqbooster/dbt-bigquery-monitoring/blob/main/macros/set_query_comment.sql).
 
 See the [dbt query-comment documentation](https://docs.getdbt.com/reference/project-configs/query-comment) for more options.
 
@@ -273,4 +290,7 @@ Variables are resolved in this order (first match wins):
 | `references to tables/views require explicit project IDs` | Region mode with mismatched execution/storage project | Switch to project mode with `input_gcp_projects` |
 | Model produces no rows | `bq_region` doesn't match your data location | Check region with Job History → Location |
 | `placeholder` in variable value | Required variable not set | Set the variable in `dbt_project.yml` or via env var |
+| `Access Denied` / `Permission denied` on an `INFORMATION_SCHEMA` view in project mode | In project mode every enabled `INFORMATION_SCHEMA` model is built for each project, so dbt needs the permission of each view | Grant the permission listed in [required rights](/required-rights#permissions-per-view), or disable the model with `+enabled: false` if no datamart uses it |
+| `Not found: Table <project>:<dataset>.cloudaudit_googleapis_com_data_access` | The log sink writes date-sharded tables (`..._YYYYMMDD`) | Recreate the sink with partitioned tables, see [audit logs](/configuration/audit-logs#step-1--set-up-a-log-sink-in-gcp) |
+| `Not found: Table` on the billing export | `gcp_billing_export_table` is missing the billing account suffix | Use the full table name, such as `gcp_billing_export_resource_v1_XXXXXX_XXXXXX_XXXXXX` |
 | `INFORMATION_SCHEMA.PARTITIONS query attempted to read too many tables` | A dataset has more than 1000 tables | Keep the default `information_schema_batched_table` materialization (unset `google_information_schema_model_materialization` for this path). Optionally lower `partitions_table_batch_size` (max 1000). `input_datasets` cannot work around a single oversized dataset |

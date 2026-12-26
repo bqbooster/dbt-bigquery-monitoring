@@ -56,3 +56,7 @@ Then head to the [configuration guide](/configuration) to enable additional data
 - **dbt Core** >= 1.3.0 and < 2.0.0, or **dbt v2 (Fusion)** >= 2.0.0 and < 3.0.0 (`require-dbt-version` is `[">=1.3.0", "<3.0.0"]`)
 - BigQuery adapter (`dbt-bigquery`)
 - The service account used by dbt must have the [required IAM permissions](/required-rights)
+
+## Upgrading
+
+Before you change the version range, read [Upgrading](/upgrading): some releases need a full refresh, and a full refresh can drop history from some tables.

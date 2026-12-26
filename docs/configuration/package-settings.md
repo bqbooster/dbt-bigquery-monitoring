@@ -11,8 +11,9 @@ This page is the full variable reference for the package.
 - Use the [configuration matrix](/configuration#configuration-matrix) to verify required and optional variables.
 - Follow the [quickstart](/quickstart) for a first-run walkthrough.
 
-Following settings can be overriden to customize the package configuration.
-To do so, you can set the following variables in your `dbt_project.yml` file or use environment variables.
+Set these variables under `vars:` in your `dbt_project.yml`, with `--vars` on the command line, or as environment variables.
+An environment variable wins over a dbt variable, which wins over the package default (see [variable priority order](/configuration#variable-priority-order)).
+Run `dbt run-operation debug_dbt_bigquery_monitoring_variables` to print the resolved value of each variable.
 
 ## Environment
 
@@ -67,9 +68,9 @@ vars:
 
 | Variable | Environment Variable | Description | Default |
 |----------|-------------------|-------------|---------|
-| `use_flat_pricing` | `DBT_BQ_MONITORING_USE_FLAT_PRICING` | Whether to use flat pricing or not | `true` |
+| `use_flat_pricing` | `DBT_BQ_MONITORING_USE_FLAT_PRICING` | When `true`, `query_cost` is the slot-based `flat_pricing_query_cost` (see [edition-aware slot pricing](#edition-aware-slot-pricing)). When `false`, `query_cost` is the on-demand `ondemand_query_cost` (`per_billed_tb_price` per billed TB). Both columns stay available in `jobs_with_cost` | `true` |
 | `per_billed_tb_price` | `DBT_BQ_MONITORING_PER_BILLED_TB_PRICE` | Price in US dollars per billed TB of data processed | `6.25` |
-| `free_tb_per_month` | `DBT_BQ_MONITORING_FREE_TB_PER_MONTH` | Free on demand compute quota TB per month | `1` |
+| `free_tb_per_month` | `DBT_BQ_MONITORING_FREE_TB_PER_MONTH` | Free on-demand compute quota in TB per month. Only shown in `dbt_bigquery_monitoring_options`; cost models do not subtract it | `1` |
 | `hourly_slot_price` | `DBT_BQ_MONITORING_HOURLY_SLOT_PRICE` | Hourly price in US dollars per slot per hour. This is the rate used for every job while edition pricing is off | `0.04` |
 | `use_edition_slot_pricing` | `DBT_BQ_MONITORING_USE_EDITION_SLOT_PRICING` | When on, price slot-hours from the job `edition`. When off, every job uses `hourly_slot_price` | `false` |
 | `slot_pricing_plan` | `DBT_BQ_MONITORING_SLOT_PRICING_PLAN` | Plan used when edition pricing is on: `pay_as_you_go`, `commitment_1_year`, or `commitment_3_year` | `pay_as_you_go` |
@@ -86,8 +87,8 @@ vars:
 | `long_term_logical_storage_gb_price` | `DBT_BQ_MONITORING_LONG_TERM_LOGICAL_STORAGE_GB_PRICE` | Monthly price in US dollars per long term logical storage GB | `0.01` |
 | `active_physical_storage_gb_price` | `DBT_BQ_MONITORING_ACTIVE_PHYSICAL_STORAGE_GB_PRICE` | Monthly price in US dollars per active physical storage GB | `0.04` |
 | `long_term_physical_storage_gb_price` | `DBT_BQ_MONITORING_LONG_TERM_PHYSICAL_STORAGE_GB_PRICE` | Monthly price in US dollars per long term physical storage GB | `0.02` |
-| `bi_engine_gb_hourly_price` | `DBT_BQ_MONITORING_BI_ENGINE_GB_HOURLY_PRICE` | Hourly price in US dollars per BI engine GB of memory | `0.0416` |
-| `free_storage_gb_per_month` | `DBT_BQ_MONITORING_FREE_STORAGE_GB_PER_MONTH` | Free storage GB per month | `10` |
+| `bi_engine_gb_hourly_price` | `DBT_BQ_MONITORING_BI_ENGINE_GB_HOURLY_PRICE` | Hourly price in US dollars per BI Engine GB of memory. Only shown in `dbt_bigquery_monitoring_options`; no cost model uses it | `0.0416` |
+| `free_storage_gb_per_month` | `DBT_BQ_MONITORING_FREE_STORAGE_GB_PER_MONTH` | Free storage GB per month. Only shown in `dbt_bigquery_monitoring_options`; storage cost models do not subtract it | `10` |
 
 ### Edition-aware slot pricing
 
@@ -127,12 +128,14 @@ Views that read `jobs_with_cost` directly cover that same window: `jobs_by_proje
 |----------|-------------------|-------------|---------|
 | `lookback_window_days` | `DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS` | Monitoring window in days. `jobs_with_cost` keeps only this many days. | `7` |
 | `initial_backfill_days` | `DBT_BQ_MONITORING_INITIAL_BACKFILL_DAYS` | Days of history `project_by_project_table` loads on the first build, on full refresh, and as the furthest incremental catch-up (the greater of the current max partition and this many days). Does not follow `lookback_window_days`. Integer from 1 to 166 (`166 * 24 = 3984` hourly partitions, under BigQuery's 4000-partition insert limit). `0`, negatives, values above 166, and non-integer strings fail compilation. An environment variable may be a digit string such as `"166"`. | `166` |
-| `lookback_incremental_billing_window_days` | `DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS` | Number of days to look back for monitoring | `3` |
-| `output_limit_size` | `DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE` | Limit size to use for the models | `1000` |
-| `output_partition_expiration_days` | `DBT_BQ_MONITORING_TABLE_EXPIRATION_DAYS` | Default table expiration in days for incremental models | `365` days |
-| `use_copy_partitions` | `DBT_BQ_MONITORING_USE_COPY_PARTITIONS` | Whether to use copy partitions or not | `true` |
-| `google_information_schema_model_materialization` | `DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION` | Whether to use a specific materialization for information schema models. Note that it doesn't work in project mode as it will materialize intermediate tables to avoid issues from BQ when too many projects are used. | `ephemeral` |
+| `lookback_incremental_billing_window_days` | `DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS` | Days of billing export that `compute_billing_per_hour` and `storage_billing_per_hour` re-read on each incremental run, to pick up late billing rows. Only used when the [billing export](/configuration/gcp-billing) is enabled | `3` |
+| `output_limit_size` | `DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE` | Row limit (and rank cut-off) of the "top N" datamarts such as `most_expensive_jobs`, `slowest_jobs`, `most_expensive_users`, `most_expensive_tables` or `cost_by_label` | `1000` |
+| `output_partition_expiration_days` | `DBT_BQ_MONITORING_TABLE_EXPIRATION_DAYS` | Partition expiration (`partition_expiration_days`) of the long-history incremental models. See [data retention](/upgrading#data-retention) for the models it applies to | `365` days |
+| `use_copy_partitions` | `DBT_BQ_MONITORING_USE_COPY_PARTITIONS` | Use dbt-bigquery's `copy_partitions` option for `insert_overwrite` incremental models (partitions are replaced with copy jobs instead of a `MERGE`) | `true` |
+| `google_information_schema_model_materialization` | `DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION` | Forces one materialization on the `INFORMATION_SCHEMA` models, in region mode and in project mode. Leave it unset to get the defaults: `ephemeral` in region mode (the 3 project-options models are views and `information_schema_partitions` uses `information_schema_batched_table`), `project_by_project_table` in project mode | unset |
 | `partitions_table_batch_size` | `DBT_BQ_MONITORING_PARTITIONS_TABLE_BATCH_SIZE` | Max tables per `INFORMATION_SCHEMA.PARTITIONS` query. BigQuery rejects scans of more than 1000 tables; the package lists tables and queries oversized datasets in batches. Defaults to 900 to stay under the limit. Datasets at or below this size keep a single unfiltered `PARTITIONS` query. | `900` |
+
+`output_materialization` (`DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION`, default `table`) is printed by the debug operation and stored in `dbt_bigquery_monitoring_options`, but no model reads it: it does not change any materialization.
 
 ### Client type
 
@@ -157,9 +160,9 @@ See [GCP Billing export](/configuration/gcp-billing) for more information.
 | Variable | Environment Variable | Description | Default |
 |----------|-------------------|-------------|---------|
 | `enable_gcp_billing_export` | `DBT_BQ_MONITORING_ENABLE_GCP_BILLING_EXPORT` | Toggle to enable GCP billing export monitoring | `false` |
-| `gcp_billing_export_storage_project` | `DBT_BQ_MONITORING_GCP_BILLING_EXPORT_STORAGE_PROJECT` | The GCP project where billing export data is stored | `'placeholder'` if enabled, `None` otherwise |
-| `gcp_billing_export_dataset` | `DBT_BQ_MONITORING_GCP_BILLING_EXPORT_DATASET` | The dataset for GCP billing export data | `'placeholder'` if enabled, `None` otherwise |
-| `gcp_billing_export_table` | `DBT_BQ_MONITORING_GCP_BILLING_EXPORT_TABLE` | The table for GCP billing export data | `'placeholder'` if enabled, `None` otherwise |
+| `gcp_billing_export_storage_project` | `DBT_BQ_MONITORING_GCP_BILLING_EXPORT_STORAGE_PROJECT` | The GCP project where billing export data is stored | none, required when enabled |
+| `gcp_billing_export_dataset` | `DBT_BQ_MONITORING_GCP_BILLING_EXPORT_DATASET` | The dataset for GCP billing export data | none, required when enabled |
+| `gcp_billing_export_table` | `DBT_BQ_MONITORING_GCP_BILLING_EXPORT_TABLE` | Exact name of the detailed usage cost export table, suffix included (`gcp_billing_export_resource_v1_<suffix>`), as it appears in the export dataset | none, required when enabled |
 
 ### GCP BigQuery Audit logs configuration
 
@@ -168,15 +171,14 @@ See [GCP BigQuery Audit logs](/configuration/audit-logs) for more information.
 | Variable | Environment Variable | Description | Default |
 |----------|-------------------|-------------|---------|
 | `enable_gcp_bigquery_audit_logs` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS` | Toggle to enable GCP BigQuery Audit logs monitoring | `false` |
-| `gcp_bigquery_audit_logs_storage_project` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_STORAGE_PROJECT` | The GCP project where BigQuery Audit logs data is stored | `'placeholder'` if enabled, `None` otherwise |
-| `gcp_bigquery_audit_logs_dataset` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_DATASET` | The dataset for BigQuery Audit logs data | `'placeholder'` if enabled, `None` otherwise |
+| `gcp_bigquery_audit_logs_storage_project` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_STORAGE_PROJECT` | The GCP project where BigQuery Audit logs data is stored | none, required when enabled |
+| `gcp_bigquery_audit_logs_dataset` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_DATASET` | The dataset for BigQuery Audit logs data | none, required when enabled |
 | `gcp_bigquery_audit_logs_table` | `DBT_BQ_MONITORING_GCP_BIGQUERY_AUDIT_LOGS_TABLE` | The table for BigQuery Audit logs data. See [audit logs configuration](/configuration/audit-logs) for details on which table to use | `cloudaudit_googleapis_com_data_access` |
-| `should_combine_audit_logs_and_information_schema` | `DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA` | Whether to combine the audit logs and information schema data | `false` |
-| `google_information_schema_model_materialization` | `DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION` | Whether to use a specific materialization for information schema models. Note that it doesn't work in project mode as it will materialize intermediate tables to avoid issues from BQ when too many projects are used. | `ephemeral` |
+| `should_combine_audit_logs_and_information_schema` | `DBT_BQ_MONITORING_SHOULD_COMBINE_AUDIT_LOGS_AND_INFORMATION_SCHEMA` | When audit logs are enabled, enrich the audit log jobs with the matching `INFORMATION_SCHEMA.JOBS` rows. Jobs that are only in `INFORMATION_SCHEMA.JOBS` are not included. See [Audit logs vs Information Schema](/audit-logs-vs-information-schema) | `false` |
 
 ### Experimental / Preview fields
 
-BigQuery periodically introduces new fields in `INFORMATION_SCHEMA` views that are initially in "Preview" or "Experimental" and might not be available in all regions. These fields are disabled by default in this package to ensure compatibility across all regions.
+BigQuery periodically introduces new fields in `INFORMATION_SCHEMA` views that are initially in "Preview" or "Experimental" and might not be available in all regions. The package's own `dbt_project.yml` turns them on (`true`), so they are selected by default. If one of them is not available in your region, set the matching variable to `false` (or `enable_experimental_fields: false` together with the specific variables).
 
 `total_services_sku_slot_ms` is selected by default. It is NULL unless the job has external service costs billed with method `SERVICES_SKU`. On a normal warehouse workload the column is empty, and keeping one nullable integer costs essentially nothing. Omit it with `enable_total_services_sku_slot_ms: false` or `DBT_BQ_MONITORING_ENABLE_TOTAL_SERVICES_SKU_SLOT_MS=false`. If that variable is unset, it still follows `enable_experimental_fields`. The package sets the specific variable to `true`, so turning experimental fields off does not drop this column unless you also unset the specific variable or set it to `false`.
 

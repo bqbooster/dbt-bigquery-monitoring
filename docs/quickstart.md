@@ -5,7 +5,7 @@ slug: /quickstart
 
 # Quickstart
 
-Get `dbt-bigquery-monitoring` up and running in under 5 minutes.
+Get `dbt-bigquery-monitoring` up and running in region mode, which monitors the jobs of the project that runs dbt.
 
 Before you start, check the [required rights](/required-rights) to make sure your service account has the necessary IAM roles.
 
@@ -53,6 +53,8 @@ click any job, and check the **Location** field.
 dbt run -s dbt_bigquery_monitoring
 ```
 
+The first run loads `lookback_window_days` of job history (7 days by default) into the job-level tables. Later runs only process new data.
+
 ## 4) Verify the setup
 
 Run the debug operation to confirm all variables are resolved as expected:
@@ -61,10 +63,10 @@ Run the debug operation to confirm all variables are resolved as expected:
 dbt run-operation debug_dbt_bigquery_monitoring_variables
 ```
 
-Then try a quick sanity-check query:
+Then try a quick sanity-check query from your dbt project:
 
 ```sql
--- Most expensive queries in the last 24 hours
+-- Most expensive queries of yesterday
 SELECT
   user_email,
   LEFT(query, 80) AS query_preview,
@@ -74,6 +76,9 @@ WHERE DATE(hour) = DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY)
 ORDER BY query_cost DESC
 LIMIT 10
 ```
+
+Run it with `dbt show --inline "<query>"`, or replace `{{ ref('most_expensive_jobs') }}` with
+`<project>.<target_schema>_dbt_bigquery_monitoring.most_expensive_jobs` to run it in the BigQuery console.
 
 ## 5) What's next?
 
@@ -85,3 +90,5 @@ LIMIT 10
 | Trace costs to dbt models | [Add metadata to queries](/configuration#add-metadata-to-queries-recommended) |
 | See all available variables | [Package settings](/configuration/package-settings) |
 | Schedule regular runs | [Running the package](/running-the-package) |
+| Upgrade to a new version | [Upgrading](/upgrading) |
+| Something does not work | [Troubleshooting](/configuration#troubleshooting) |

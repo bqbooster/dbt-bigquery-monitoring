@@ -47,3 +47,91 @@ models:
         description: Cache hit rate percentage
       - name: optimization_recommendation
         description: Specific recommendation for performance optimization
+
+unit_tests:
+  - name: job_timeline_analysis_sums_every_period
+    description: >
+      JOBS_TIMELINE has one row per second of a job and only the last one has the
+      state DONE. The slot time of a finished job is the sum of all its rows, and a
+      job that is still running is left out.
+    model: job_timeline_analysis
+    given:
+      - input: ref('information_schema_jobs_timeline')
+        format: sql
+        rows: |
+          SELECT
+            'p1' AS project_id,
+            'a@example.com' AS user_email,
+            'finished' AS job_id,
+            'QUERY' AS job_type,
+            'SELECT' AS statement_type,
+            CAST(NULL AS STRING) AS reservation_id,
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL 0 SECOND) AS period_start,
+            1000 AS period_slot_ms,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS job_creation_time,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS job_start_time,
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL 4 SECOND) AS job_end_time,
+            'RUNNING' AS state,
+            FALSE AS cache_hit,
+            1000 AS total_bytes_processed,
+            1000 AS total_bytes_billed
+          UNION ALL
+          SELECT
+            'p1',
+            'a@example.com',
+            'finished',
+            'QUERY',
+            'SELECT',
+            CAST(NULL AS STRING),
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL 1 SECOND),
+            2500,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR),
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR),
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL 4 SECOND),
+            'RUNNING',
+            FALSE,
+            1000,
+            1000
+          UNION ALL
+          SELECT
+            'p1',
+            'a@example.com',
+            'finished',
+            'QUERY',
+            'SELECT',
+            CAST(NULL AS STRING),
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL 2 SECOND),
+            500,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR),
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR),
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL 4 SECOND),
+            'DONE',
+            FALSE,
+            1000,
+            1000
+          UNION ALL
+          SELECT
+            'p1',
+            'a@example.com',
+            'still_running',
+            'QUERY',
+            'SELECT',
+            CAST(NULL AS STRING),
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL 0 SECOND),
+            9000,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR),
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR),
+            CAST(NULL AS TIMESTAMP),
+            'RUNNING',
+            FALSE,
+            CAST(NULL AS INT64),
+            CAST(NULL AS INT64)
+    expect:
+      rows:
+        - project_id: p1
+          pricing_model: on-demand
+          job_count: 1
+          avg_duration_seconds: 4.0
+          avg_slot_seconds: 4.0
+          total_slot_seconds: 4.0
+          avg_slot_utilization_pct: 100.0

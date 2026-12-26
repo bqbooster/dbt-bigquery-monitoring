@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Weight average durations by the number of queries in compute_cost_per_minute, compute_cost_per_hour, cost_per_project, dbt_model_trends and materialization_candidates (avg_duration_seconds, and the median and p90 of dbt_model_trends). One slow query in a quiet hour counted as much as thousands of queries in a busy one. The two compute_cost tables are right for the partitions built after the upgrade; older partitions keep the previous average. Do not run a full refresh for this: it would drop the history older than the lookback window'
+time: 2026-12-25T14:02:00.000000Z
+custom:
+    Author: Kayrnt
+    Issue: ""

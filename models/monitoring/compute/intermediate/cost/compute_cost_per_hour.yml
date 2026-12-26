@@ -39,3 +39,43 @@ models:
                 description: Indicates if the job is pending.
               - name: running
                 description: Indicates if the job is running.
+
+unit_tests:
+  - name: compute_cost_per_hour_weights_average_duration
+    description: >
+      99 jobs of 1 second and 1 job of 101 seconds last 2 seconds on average, not
+      the 51 seconds that averaging the two input averages gives.
+    model: compute_cost_per_hour
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('compute_cost_per_minute')
+        format: sql
+        rows: |
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR) AS minute,
+            'p1' AS project_id,
+            CAST(NULL AS STRING) AS reservation_id,
+            1.0 AS total_query_cost,
+            0.0 AS failing_query_cost,
+            100 AS total_bytes_processed,
+            100 AS total_bytes_billed,
+            1000 AS total_slot_ms,
+            99 AS query_count,
+            1 AS unique_users,
+            1 AS unique_sessions,
+            0 AS cache_hits,
+            1.0 AS avg_duration_seconds,
+            STRUCT(99 AS done, 0 AS running, 0 AS pending) AS job_state
+          UNION ALL
+          SELECT
+            TIMESTAMP_ADD(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 MINUTE),
+            'p1', CAST(NULL AS STRING), 2.0, 0.0, 10, 10, 500, 1, 1, 1, 0, 101.0,
+            STRUCT(1 AS done, 0 AS running, 0 AS pending)
+    expect:
+      rows:
+        - project_id: p1
+          query_count: 100
+          total_slot_ms: 1500
+          avg_duration_seconds: 2.0

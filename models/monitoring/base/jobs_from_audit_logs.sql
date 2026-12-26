@@ -42,24 +42,16 @@ SELECT
         JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobName'), '/'
     )[SAFE_OFFSET(3)] AS job_id,
     JSON_VALUE(protopayload_auditlog.metadataJson, '$.jobChange.job.jobConfig.type') AS job_type,
+    -- jobConfig.labels is a JSON object such as {"team":"data","env":"prod"}
     ARRAY(
-    SELECT
-      STRUCT(
-        key as key,
-        value as value
-      )
-    FROM
-      UNNEST((
-        SELECT
-          ARRAY(
-            SELECT AS STRUCT
-              REGEXP_EXTRACT(kv, r'"([^"]+)":') as key,
-              REGEXP_EXTRACT(kv, r':"([^"]+)"') as value
-            FROM
-              UNNEST(SPLIT(REGEXP_REPLACE(JSON_QUERY(protopayload_auditlog.metadataJson, '$.labels'), r'[{}]', ''), ',')) kv
-          )
-      ))
-  ) AS labels,
+      SELECT AS STRUCT
+        REGEXP_EXTRACT(kv, r'^"([^"]+)"') AS key,
+        REGEXP_EXTRACT(kv, r':\s*"([^"]*)"$') AS value
+      FROM UNNEST(REGEXP_EXTRACT_ALL(
+        JSON_QUERY(protopayload_auditlog.metadataJson, '$.jobChange.job.jobConfig.labels'),
+        r'"[^"]+"\s*:\s*"[^"]*"'
+      )) AS kv
+    ) AS labels,
 
     JSON_VALUE(protopayload_auditlog.metadataJson,
         '$.jobChange.job.jobConfig.queryConfig.priority') AS priority,

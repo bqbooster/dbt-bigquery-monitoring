@@ -26,7 +26,7 @@ SELECT
   SUM(unique_users) AS unique_users,
   SUM(unique_sessions) AS unique_sessions,
   SUM(cache_hits) AS cache_hits,
-  AVG(avg_duration_seconds) AS avg_duration_seconds,
+  SAFE_DIVIDE(SUM(avg_duration_seconds * query_count), SUM(query_count)) AS avg_duration_seconds,
   STRUCT(
     SUM(job_state.done) AS done,
     SUM(job_state.running) AS running,

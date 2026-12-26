@@ -32,3 +32,55 @@ models:
         description: The most recent day this error was observed for this table and source type.
       - name: error_rate
         description: Fraction of all ingestion requests that resulted in this error code (0 to 1).
+
+unit_tests:
+  - name: write_ingestion_errors_analysis_ignores_successful_requests
+    description: >
+      A successful request has no error code in the Streaming API and the error code
+      OK in the Storage Write API. Neither is an error.
+    model: write_ingestion_errors_analysis
+    given:
+      - input: ref('information_schema_streaming_timeline')
+        format: sql
+        rows: |
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY) AS start_timestamp,
+            'p1' AS project_id,
+            'd1' AS dataset_id,
+            't1' AS table_id,
+            CAST(NULL AS STRING) AS error_code,
+            90 AS total_requests,
+            900 AS total_rows,
+            1048576 AS total_input_bytes
+          UNION ALL
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY),
+            'p1', 'd1', 't1', 'STOPPED', 10, 100, 0
+      - input: ref('information_schema_write_api_timeline')
+        format: sql
+        rows: |
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY) AS start_timestamp,
+            'p1' AS project_id,
+            'd1' AS dataset_id,
+            't1' AS table_id,
+            'OK' AS error_code,
+            75 AS total_requests,
+            750 AS total_rows,
+            1048576 AS total_input_bytes
+          UNION ALL
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY),
+            'p1', 'd1', 't1', 'INVALID_ARGUMENT', 25, 250, 0
+    expect:
+      rows:
+        - source_type: streaming
+          error_code: STOPPED
+          error_request_count: 10
+          error_row_count: 100
+          error_rate: 0.1
+        - source_type: write_api
+          error_code: INVALID_ARGUMENT
+          error_request_count: 25
+          error_row_count: 250
+          error_rate: 0.25

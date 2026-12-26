@@ -34,7 +34,8 @@ write_api_errors AS (
   FROM {{ ref('information_schema_write_api_timeline') }}
   WHERE start_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL {{ dbt_bigquery_monitoring_variable_lookback_window_days() }} DAY)
     AND error_code IS NOT NULL
-    AND error_code != ''
+    -- Successful Storage Write API requests have the error code 'OK'
+    AND error_code NOT IN ('', 'OK')
   GROUP BY ALL
 ),
 

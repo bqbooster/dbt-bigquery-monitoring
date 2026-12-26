@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Read job labels from audit logs. jobs_from_audit_logs looked for them in the wrong place, so labels were always empty when audit logs were enabled, including in combined mode, where they hid the labels of INFORMATION_SCHEMA. cost_by_label was empty and client_type could not use labels. Total costs do not change. Incremental tables get the labels for the partitions built after the upgrade'
+time: 2026-12-25T14:03:00.000000Z
+custom:
+    Author: Kayrnt
+    Issue: ""

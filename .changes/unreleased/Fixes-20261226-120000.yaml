@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Compute dataset_with_potential_savings on the whole dataset. The storage billing model is set per dataset, but the savings only counted the tables that gain from a switch and ignored the tables that would cost more. Expect lower potential_savings, higher totals and cost forecasts (they now cover every base table), and fewer datasets: those that would cost more after the switch are no longer listed. maximum_potential_savings still counts only the tables that gain. No full refresh is needed'
+time: 2026-12-26T12:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

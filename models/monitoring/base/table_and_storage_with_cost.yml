@@ -17,18 +17,6 @@ models:
         description: The DDL statement that can be used to recreate the table, such as CREATE TABLE or CREATE VIEW
         data_type: STRING
 
-      - name: base_table_catalog
-        description: For table clones (Preview), the base table's project. Applicable only to tables with table_type set to CLONE.
-        data_type: STRING
-
-      - name: base_table_schema
-        description: For table clones (Preview), the base table's dataset. Applicable only to tables with table_type set to CLONE.
-        data_type: STRING
-
-      - name: base_table_name
-        description: For table clones (Preview), the base table's name. Applicable only to tables with table_type set to CLONE.
-        data_type: STRING
-
       - name: default_collation_name
         description: The name of the default collation specification if it exists; otherwise, NULL. To learn more about the default collation, see https://cloud.google.com/bigquery/docs/reference/standard-sql/data-types#default_collation_name
         data_type: STRING
@@ -37,17 +25,17 @@ models:
         description: The project ID of the project that contains the dataset
         data_type: STRING
 
-      - name: project_number
-        description: The project number of the project that contains the dataset
-        data_type: INT64
-
-      - name: table_schema
+      - name: dataset_id
         description: The name of the dataset that contains the table or materialized view, also referred to as the datasetId
         data_type: STRING
 
-      - name: table_name
+      - name: table_id
         description: The name of the table or materialized view, also referred to as the tableId
         data_type: STRING
+
+      - name: project_number
+        description: The project number of the project that contains the dataset
+        data_type: INT64
 
       - name: creation_time
         description: The table's creation time
@@ -95,6 +83,10 @@ models:
 
       - name: time_travel_physical_bytes
         description: Number of physical (compressed) bytes used by time travel storage (deleted or changed data)
+        data_type: INT64
+
+      - name: fail_safe_physical_bytes
+        description: Number of physical (compressed) bytes used by fail-safe storage (deleted or changed data)
         data_type: INT64
 
       - name: table_type
@@ -165,6 +157,22 @@ models:
         description: The ratio of long term physical bytes to long term logical bytes
         data_type: FLOAT64
 
+      - name: storage_billing_model
+        description: The storage billing model used for this table (LOGICAL or PHYSICAL)
+        data_type: STRING
+
+      - name: cost_monthly_forecast
+        description: Current monthly forecasted cost for the table based on the storage billing model
+        data_type: FLOAT64
+
+      - name: optimal_storage_billing_model
+        description: The optimal storage billing model for this table (LOGICAL or PHYSICAL) to minimize the costs
+        data_type: STRING
+
       - name: storage_pricing_model_difference
         description: The difference between the storage pricing model and the default pricing model
+        data_type: FLOAT64
+
+      - name: potential_savings
+        description: Potential savings leveraging the right storage billing model
         data_type: FLOAT64

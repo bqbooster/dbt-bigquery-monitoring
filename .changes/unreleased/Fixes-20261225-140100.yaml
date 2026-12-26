@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Fix the slot time of job_timeline_analysis: it only counted the last second of each job, because BigQuery sets the state DONE on that second only. Slot totals, utilization, bytes per slot and the resulting classifications and recommendations change'
+time: 2026-12-25T14:01:00.000000Z
+custom:
+    Author: Kayrnt
+    Issue: ""

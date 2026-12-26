@@ -20,7 +20,7 @@ WITH streaming AS (
     SUM(total_requests) AS total_requests,
     SUM(total_rows) AS total_rows,
     SUM(total_input_bytes) AS total_input_bytes,
-    COUNTIF(error_code IS NOT NULL AND error_code != '') AS error_count,
+    SUM(IF(error_code != '', total_requests, 0)) AS error_count,
     SUM(total_input_bytes) / POW(1024, 2) * 0.00005 AS estimated_cost
   FROM {{ ref('information_schema_streaming_timeline') }}
   WHERE start_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL {{ dbt_bigquery_monitoring_variable_lookback_window_days() }} DAY)
@@ -37,7 +37,8 @@ write_api AS (
     SUM(total_requests) AS total_requests,
     SUM(total_rows) AS total_rows,
     SUM(total_input_bytes) AS total_input_bytes,
-    COUNTIF(error_code IS NOT NULL AND error_code != '') AS error_count,
+    -- Successful Storage Write API requests have the error code 'OK'
+    SUM(IF(error_code NOT IN ('', 'OK'), total_requests, 0)) AS error_count,
     -- Storage Write API: ~$0.025/GB for committed streams (default stream is free but approximated here)
     SUM(total_input_bytes) / POW(1024, 3) * 0.025 AS estimated_cost
   FROM {{ ref('information_schema_write_api_timeline') }}

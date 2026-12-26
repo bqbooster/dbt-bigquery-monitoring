@@ -29,20 +29,23 @@ WITH timeline_base AS (
     AND period_start >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL {{ dbt_bigquery_monitoring_variable_lookback_window_days() }} DAY)
 ),
 
+-- One row per finished job. state and reservation_id describe the job at the end
+-- of each one-second period, so only the last period of a job is DONE: every
+-- period must be summed, not only the DONE one.
 slot_utilization AS (
   SELECT
     project_id,
     user_email,
     job_id,
     job_type,
-    statement_type,
-    COALESCE(reservation_id, 'on-demand') AS pricing_model,
+    MAX(statement_type) AS statement_type,
+    COALESCE(MAX(reservation_id), 'on-demand') AS pricing_model,
     job_creation_time,
-    job_duration_seconds,
-    queue_time_seconds,
-    cache_hit,
-    total_bytes_processed,
-    total_bytes_billed,
+    MAX(job_duration_seconds) AS job_duration_seconds,
+    MAX(queue_time_seconds) AS queue_time_seconds,
+    LOGICAL_OR(cache_hit) AS cache_hit,
+    MAX(total_bytes_processed) AS total_bytes_processed,
+    MAX(total_bytes_billed) AS total_bytes_billed,
     SUM(period_slot_ms) AS total_slot_ms,
     COUNT(*) AS timeline_periods,
     -- Peak slot usage analysis
@@ -50,10 +53,10 @@ slot_utilization AS (
     AVG(period_slot_ms) AS avg_period_slot_ms,
     STDDEV(period_slot_ms) AS slot_usage_variance,
     -- Efficiency metrics
-    SUM(period_slot_ms) / NULLIF(job_duration_seconds * 1000, 0) AS slot_utilization_ratio
+    SUM(period_slot_ms) / NULLIF(MAX(job_duration_seconds) * 1000, 0) AS slot_utilization_ratio
   FROM timeline_base
-  WHERE state = 'DONE'
-  GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
+  GROUP BY project_id, user_email, job_id, job_type, job_creation_time
+  HAVING LOGICAL_OR(state = 'DONE')
 ),
 
 job_performance_analysis AS (

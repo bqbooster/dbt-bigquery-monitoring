@@ -25,6 +25,33 @@
     {% endif %}
 {% endmacro %}
 
+{#- Environment variables are strings. Turn a decimal number given as text into a
+    number, so that arithmetic, comparisons and configs do not depend on how the
+    setting was given. as_number cannot do it: dbt Core applies it only when it
+    renders a whole native expression. Other values are returned unchanged. -#}
+{% macro force_number(value) %}
+    {% if value is not string %}
+        {{ return(value) }}
+    {% endif %}
+    {% set text = value | trim %}
+    {% set parts = text.split('.') %}
+    {% set seen = namespace(digits=0, other=0) %}
+    {% for char in parts | join('') %}
+        {% if char in '0123456789' %}
+            {% set seen.digits = seen.digits + 1 %}
+        {% else %}
+            {% set seen.other = seen.other + 1 %}
+        {% endif %}
+    {% endfor %}
+    {% if seen.digits == 0 or seen.other > 0 or parts | length > 2 %}
+        {{ return(value) }}
+    {% elif parts | length == 2 %}
+        {{ return(text | float) }}
+    {% else %}
+        {{ return(text | int) }}
+    {% endif %}
+{% endmacro %}
+
 /* ==============================================
    GCP PROJECT AND REGION CONFIGURATION
    ============================================== */
@@ -64,18 +91,18 @@
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_per_billed_tb_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('per_billed_tb_price', 'DBT_BQ_MONITORING_PER_BILLED_TB_PRICE', 6.25) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('per_billed_tb_price', 'DBT_BQ_MONITORING_PER_BILLED_TB_PRICE', 6.25))) }}
 {% endmacro %}
 
 {#- Informational only: shown in dbt_bigquery_monitoring_options, never subtracted from a cost.
     The free tier applies per billing account and month, which a job cost cannot reflect. -#}
 {% macro dbt_bigquery_monitoring_variable_free_tb_per_month() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('free_tb_per_month', 'DBT_BQ_MONITORING_FREE_TB_PER_MONTH', 1) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('free_tb_per_month', 'DBT_BQ_MONITORING_FREE_TB_PER_MONTH', 1))) }}
 {% endmacro %}
 
 /* Capacity compute (analysis) pricing */
 {% macro dbt_bigquery_monitoring_variable_hourly_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('hourly_slot_price', 'DBT_BQ_MONITORING_HOURLY_SLOT_PRICE', 0.04) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('hourly_slot_price', 'DBT_BQ_MONITORING_HOURLY_SLOT_PRICE', 0.04))) }}
 {% endmacro %}
 
 {#-
@@ -92,68 +119,68 @@
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_standard_payg_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('standard_payg_slot_price', 'DBT_BQ_MONITORING_STANDARD_PAYG_SLOT_PRICE', 0.04) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('standard_payg_slot_price', 'DBT_BQ_MONITORING_STANDARD_PAYG_SLOT_PRICE', 0.04))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_standard_commitment_1y_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('standard_commitment_1y_slot_price', 'DBT_BQ_MONITORING_STANDARD_COMMITMENT_1Y_SLOT_PRICE', 0.036) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('standard_commitment_1y_slot_price', 'DBT_BQ_MONITORING_STANDARD_COMMITMENT_1Y_SLOT_PRICE', 0.036))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_standard_commitment_3y_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('standard_commitment_3y_slot_price', 'DBT_BQ_MONITORING_STANDARD_COMMITMENT_3Y_SLOT_PRICE', 0.032) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('standard_commitment_3y_slot_price', 'DBT_BQ_MONITORING_STANDARD_COMMITMENT_3Y_SLOT_PRICE', 0.032))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_enterprise_payg_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_payg_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PAYG_SLOT_PRICE', 0.06) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_payg_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PAYG_SLOT_PRICE', 0.06))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_enterprise_commitment_1y_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_commitment_1y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_COMMITMENT_1Y_SLOT_PRICE', 0.048) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_commitment_1y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_COMMITMENT_1Y_SLOT_PRICE', 0.048))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_enterprise_commitment_3y_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_commitment_3y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_COMMITMENT_3Y_SLOT_PRICE', 0.036) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_commitment_3y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_COMMITMENT_3Y_SLOT_PRICE', 0.036))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_enterprise_plus_payg_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_plus_payg_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PLUS_PAYG_SLOT_PRICE', 0.10) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_plus_payg_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PLUS_PAYG_SLOT_PRICE', 0.10))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_enterprise_plus_commitment_1y_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_plus_commitment_1y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PLUS_COMMITMENT_1Y_SLOT_PRICE', 0.08) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_plus_commitment_1y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PLUS_COMMITMENT_1Y_SLOT_PRICE', 0.08))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_enterprise_plus_commitment_3y_slot_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_plus_commitment_3y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PLUS_COMMITMENT_3Y_SLOT_PRICE', 0.06) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('enterprise_plus_commitment_3y_slot_price', 'DBT_BQ_MONITORING_ENTERPRISE_PLUS_COMMITMENT_3Y_SLOT_PRICE', 0.06))) }}
 {% endmacro %}
 
 /* Storage pricing */
 {% macro dbt_bigquery_monitoring_variable_active_logical_storage_gb_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('active_logical_storage_gb_price', 'DBT_BQ_MONITORING_ACTIVE_LOGICAL_STORAGE_GB_PRICE', 0.02) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('active_logical_storage_gb_price', 'DBT_BQ_MONITORING_ACTIVE_LOGICAL_STORAGE_GB_PRICE', 0.02))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_long_term_logical_storage_gb_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('long_term_logical_storage_gb_price', 'DBT_BQ_MONITORING_LONG_TERM_LOGICAL_STORAGE_GB_PRICE', 0.01) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('long_term_logical_storage_gb_price', 'DBT_BQ_MONITORING_LONG_TERM_LOGICAL_STORAGE_GB_PRICE', 0.01))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_active_physical_storage_gb_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('active_physical_storage_gb_price', 'DBT_BQ_MONITORING_ACTIVE_PHYSICAL_STORAGE_GB_PRICE', 0.04) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('active_physical_storage_gb_price', 'DBT_BQ_MONITORING_ACTIVE_PHYSICAL_STORAGE_GB_PRICE', 0.04))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_long_term_physical_storage_gb_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('long_term_physical_storage_gb_price', 'DBT_BQ_MONITORING_LONG_TERM_PHYSICAL_STORAGE_GB_PRICE', 0.02) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('long_term_physical_storage_gb_price', 'DBT_BQ_MONITORING_LONG_TERM_PHYSICAL_STORAGE_GB_PRICE', 0.02))) }}
 {% endmacro %}
 
 {#- Informational only: shown in dbt_bigquery_monitoring_options, never subtracted from a cost.
     The free tier applies per billing account and month, which a table cost cannot reflect. -#}
 {% macro dbt_bigquery_monitoring_variable_free_storage_gb_per_month() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('free_storage_gb_per_month', 'DBT_BQ_MONITORING_FREE_STORAGE_GB_PER_MONTH', 10) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('free_storage_gb_per_month', 'DBT_BQ_MONITORING_FREE_STORAGE_GB_PER_MONTH', 10))) }}
 {% endmacro %}
 
 /* BI Engine pricing */
 {#- Informational only: shown in dbt_bigquery_monitoring_options, no model computes a BI Engine cost. -#}
 {% macro dbt_bigquery_monitoring_variable_bi_engine_gb_hourly_price() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('bi_engine_gb_hourly_price', 'DBT_BQ_MONITORING_BI_ENGINE_GB_HOURLY_PRICE', 0.0416) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('bi_engine_gb_hourly_price', 'DBT_BQ_MONITORING_BI_ENGINE_GB_HOURLY_PRICE', 0.0416))) }}
 {% endmacro %}
 
 /* ==============================================
@@ -162,7 +189,7 @@
 
 /* The number of days to look back for regular tables, you might use up to 180 days usually */
 {% macro dbt_bigquery_monitoring_variable_lookback_window_days() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('lookback_window_days', 'DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS', 7) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('lookback_window_days', 'DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS', 7))) }}
 {% endmacro %}
 
 {#
@@ -235,7 +262,7 @@
 
 /* Billing data can be late, a safe window is to refresh data for the past 3 days */
 {% macro dbt_bigquery_monitoring_variable_lookback_incremental_billing_window_days() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('lookback_incremental_billing_window_days', 'DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS', 3) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('lookback_incremental_billing_window_days', 'DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS', 3))) }}
 {% endmacro %}
 
 /* ==============================================
@@ -255,11 +282,11 @@
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_output_limit_size() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('output_limit_size', 'DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE', 1000) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('output_limit_size', 'DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE', 1000))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_output_partition_expiration_days() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('output_partition_expiration_days', 'DBT_BQ_MONITORING_TABLE_EXPIRATION_DAYS', 365) | as_number) }}
+    {{ return(dbt_bigquery_monitoring.force_number(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('output_partition_expiration_days', 'DBT_BQ_MONITORING_TABLE_EXPIRATION_DAYS', 365))) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_use_copy_partitions() %}

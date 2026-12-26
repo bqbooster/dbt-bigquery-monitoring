@@ -112,7 +112,7 @@ placeholders. Compiled SQL can therefore differ from run SQL when the sink has
 those columns.
 
 Job labels used in cost datamarts come from `protopayload_auditlog.metadataJson`
-(`$.labels` / job config labels), not from the top-level LogEntry `labels` column.
+(`$.jobChange.job.jobConfig.labels`), not from the top-level LogEntry `labels` column.
 
 :::warning
 

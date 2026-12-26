@@ -1,6 +1,0 @@
-kind: Fixes
-body: Fix cost_savings_pct sign in query_with_better_pricing_using_flat_pricing_view and query_with_better_pricing_using_on_demand_view, and count only failed jobs in error_rate_over_time.failed_cost
-time: 2026-12-24T02:03:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

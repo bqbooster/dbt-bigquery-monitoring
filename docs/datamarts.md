@@ -707,6 +707,8 @@ LIMIT 20
 
 Lists all partitioned tables with their partition type, count, and earliest/latest partition timestamps. Useful for auditing partition health and identifying tables with partition expiration issues.
 
+`partition_type` is `YEAR`, `MONTH`, `DAY`, `HOUR` or `INTEGER`. Integer range partitions are recognized from the table DDL. They have no `earliest_partition_time` or `latest_partition_time`, and their earliest and latest IDs are the lowest and highest numbers.
+
 **Key columns:** `project_id`, `dataset_id`, `table_id`, `partition_type`, `partition_count`, `earliest_partition_id`, `latest_partition_id`, `earliest_partition_time`, `latest_partition_time`
 
 ```sql

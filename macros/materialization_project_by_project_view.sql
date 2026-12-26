@@ -4,10 +4,9 @@
 {% set grant_config = config.get('grants') %}
 {% set projects = project_list() %}
 
--- Build the SQL by unioning all projects
+-- Build the SQL by unioning the queries that cover all projects
 {% set union_sqls = [] %}
-{% for project in projects %}
-  {% set project_sql = sql | replace('`region-', '`' ~ project | trim ~ '`.`region-') %}
+{% for project_sql in dbt_bigquery_monitoring.project_by_project_queries(sql, projects) %}
   {% do union_sqls.append('(' ~ project_sql ~ ')') %}
 {% endfor %}
 

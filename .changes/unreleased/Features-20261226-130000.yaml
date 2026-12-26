@@ -1,0 +1,6 @@
+kind: Features
+body: 'Add jobs_reprocess_window_hours (DBT_BQ_MONITORING_JOBS_REPROCESS_WINDOW_HOURS) to read and rewrite the last hours of the job tables on each run, so a job still running during a run is counted once it is done. It is off by default (0), which keeps the current behavior; 6 is a good start. It reads more data on each run and does not repair jobs missed before you turn it on. No full refresh is needed. See "Jobs still running during a run" in the package settings'
+time: 2026-12-26T13:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

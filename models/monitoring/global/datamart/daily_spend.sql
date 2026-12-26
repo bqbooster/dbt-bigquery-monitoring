@@ -27,8 +27,9 @@ WITH compute_cost AS (
     'compute' AS cost_category,
     SUM(total_query_cost) AS cost
   FROM {{ ref('compute_cost_per_hour_view') }}
+  {#- One day already covers a jobs_reprocess_window_hours of up to 24 hours. #}
   {% if is_incremental() %}
-    WHERE hour >= TIMESTAMP_SUB({{ coalesce_dbt_max_partition('CURRENT_TIMESTAMP()') }}, INTERVAL 1 DAY)
+    WHERE hour >= TIMESTAMP_SUB({{ coalesce_dbt_max_partition('CURRENT_TIMESTAMP()') }}, INTERVAL {{ [1, (dbt_bigquery_monitoring_variable_jobs_reprocess_window_hours() + 23) // 24] | max }} DAY)
   {% endif %}
   GROUP BY ALL
   {% endif %}

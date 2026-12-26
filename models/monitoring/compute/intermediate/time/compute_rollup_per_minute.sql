@@ -56,5 +56,5 @@ SELECT
   APPROX_QUANTILES({{ queue_wait_ms() }}, 100)[SAFE_OFFSET(50)] AS queue_wait_p50_ms,
   APPROX_QUANTILES({{ queue_wait_ms() }}, 100)[SAFE_OFFSET(90)] AS queue_wait_p90_ms,
   APPROX_QUANTILES({{ queue_wait_ms() }}, 100)[SAFE_OFFSET(99)] AS queue_wait_p99_ms
-FROM {{ jobs_done_incremental_hourly() }}
+FROM {{ jobs_done_incremental_hourly(partition_field='creation_time') }}
 GROUP BY ALL

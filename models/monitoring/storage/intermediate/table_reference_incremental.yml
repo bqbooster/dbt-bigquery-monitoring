@@ -26,3 +26,38 @@ models:
         data_type: int64
         description: number of references to the table for the given day
 
+unit_tests:
+  - name: table_reference_incremental_reprocesses_whole_days
+    description: >
+      Partitions are days, so a 6 hour window reads the whole day before the last one.
+    model: table_reference_incremental
+    overrides:
+      vars:
+        lookback_window_days: 7
+        jobs_reprocess_window_hours: 6
+      macros:
+        is_incremental: true
+    # A real run declares _dbt_max_partition as a variable. Here it is a column of
+    # the input: the newest day loaded at the previous run.
+    given:
+      - input: ref('jobs_with_cost')
+        format: sql
+        rows: |
+          SELECT
+            job.created AS creation_time,
+            [STRUCT('p1' AS project_id, 'd1' AS dataset_id, job.label AS table_id)] AS referenced_tables,
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY) AS _dbt_max_partition
+          FROM UNNEST([
+            STRUCT('two_days_before' AS label, TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 25 HOUR) AS created),
+            STRUCT('day_before', TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 23 HOUR)),
+            STRUCT('day_before', TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 2 HOUR)),
+            STRUCT('last_day', TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY))
+          ]) AS job
+      # dbt requires this input as soon as is_incremental is true. The model does not read it.
+      - input: this
+        format: sql
+        rows: SELECT 1 AS unused
+    expect:
+      rows:
+        - {table_id: "day_before", reference_count: 2}
+        - {table_id: "last_day", reference_count: 1}

@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Escape setting values in dbt_bigquery_monitoring_options. A project or dataset list given as a JSON environment variable, such as DBT_BQ_MONITORING_GCP_PROJECTS=["project-a","project-b"], made the model fail with a SQL syntax error'
+time: 2026-12-25T13:01:00.000000Z
+custom:
+    Author: Kayrnt
+    Issue: ""

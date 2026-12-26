@@ -35,8 +35,6 @@ models:
         description: The total bytes billed during the hour.
       - name: total_slot_ms
         description: The total number of slot time milliseconds used by all queries during the hour.
-      - name: total_slot_time
-        description: The total number of slot time in human readable format used by all queries during the hour.
       - name: query_count
         description: The total number of queries run during the hour.
       - name: unique_users

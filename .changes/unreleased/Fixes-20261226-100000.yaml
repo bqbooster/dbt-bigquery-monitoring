@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Stop repeating rows once per project when input_gcp_projects lists several projects. With google_information_schema_model_materialization set to project_by_project_view, jobs_with_cost, jobs_by_project_with_cost, dataset_options, storage_with_cost and table_and_storage_with_cost returned each row once per project, so costs and storage were multiplied by the number of projects. In every project mode, the search index, AI index, key_column_usage and constraint_column_usage tables had the same repeated rows. Region mode and a single project are unchanged. The next run rebuilds these relations, but incremental tables keep the multiplied values of the partitions already stored'
+time: 2026-12-26T10:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

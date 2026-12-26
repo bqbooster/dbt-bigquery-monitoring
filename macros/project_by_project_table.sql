@@ -119,8 +119,7 @@
   {% do main_sql.append(delete_sql) %}
 {% endif %}
 
-{% for project in projects %}
-  {% set project_sql = sql | replace('`region-', '`' ~ project | trim ~ '`.`region-') %}
+{% for project_sql in dbt_bigquery_monitoring.project_by_project_queries(sql, projects) %}
   {#- Incremental case or full refresh if existing -#}
   {% if existing_relation is not none %}
 

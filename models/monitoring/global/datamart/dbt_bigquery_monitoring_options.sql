@@ -38,7 +38,7 @@
 {% for option, macro in option_macros.items() %}
 SELECT
 "{{ option }}" AS option_label,
-"{{ macro }}" AS option_value
+{{ dbt_bigquery_monitoring.sql_string_literal(macro) }} AS option_value
 {% if not loop.last %}
 UNION ALL
 {% endif %}

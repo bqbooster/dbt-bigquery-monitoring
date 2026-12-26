@@ -23,8 +23,6 @@ models:
         description: The hour of the job creation time.
       - name: destination_table
         description: The destination table for the job.
-      - name: dml_statistics
-        description: Statistics for DML statements.
       - name: end_time
         description: The end time of the job.
       - name: error_result

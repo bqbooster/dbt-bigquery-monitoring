@@ -22,12 +22,20 @@ models:
         description: The total cost of all queries that failed during the hour.
       - name: total_bytes_processed
         description: The total bytes processed during the hour.
+      - name: total_bytes_billed
+        description: The total bytes billed during the hour.
       - name: total_slot_ms
         description: The total number of slot time milliseconds used by all queries during the hour.
-      - name: total_slot_time
-        description: The total number of slot time in human readable format used by all queries during the hour.
       - name: query_count
         description: The total number of queries run during the hour.
+      - name: unique_users
+        description: The sum of the distinct counts of compute_rollup_per_minute, so a user active in several minutes or groups is counted several times.
+      - name: unique_sessions
+        description: The sum of the distinct counts of compute_rollup_per_minute, so a session active in several minutes or groups is counted several times.
+      - name: cache_hits
+        description: The number of queries served from the cache during the hour.
+      - name: avg_duration_seconds
+        description: The average job duration in seconds during the hour.
       - name: job_state
         description: A struct containing the state of the job.
         config:

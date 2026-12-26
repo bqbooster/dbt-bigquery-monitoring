@@ -15,12 +15,14 @@ models:
         description: The name of the table.
       - name: partition_type
         description: >
-          The type of partitioning used for the table. Can be YEAR, MONTH, DAY, or HOUR,
-          determined by the format of the partition_id.
+          The type of partitioning used for the table: YEAR, MONTH, DAY, HOUR or INTEGER.
+          INTEGER comes from the integer range partitioning in the DDL of the table. The other types are
+          determined by the format of the partition_id. If the DDL is not available, a partition_id that is
+          not a valid date is INTEGER.
       - name: earliest_partition_id
-        description: The ID of the earliest partition for the table.
+        description: The ID of the earliest partition for the table (the lowest number for integer ranges).
       - name: latest_partition_id
-        description: The ID of the latest partition for the table.
+        description: The ID of the latest partition for the table (the highest number for integer ranges).
       - name: partition_count
         description: The total number of partitions for the table.
       - name: sum_total_logical_bytes
@@ -31,3 +33,39 @@ models:
         description: The time of the earliest partition for the table else NULL if the partition is not time based.
       - name: latest_partition_time
         description: The time of the latest partition for the table else NULL if the partition is not time based.
+
+unit_tests:
+  - name: partitions_monitoring_partition_times
+    description: >
+      Only date partitions have a time. An ID that is not a date gives NULL instead of failing the view.
+    model: partitions_monitoring
+    given:
+      - input: ref('stg_partitions_monitoring')
+        format: sql
+        rows: |
+          SELECT 'int_range' AS table_id, 'INTEGER' AS partition_type, '100000' AS earliest_partition_id, '20261225' AS latest_partition_id
+          UNION ALL
+          SELECT 'by_year', 'YEAR', '2025', '2026'
+          UNION ALL
+          SELECT 'by_month', 'MONTH', '100000', '202612'
+          UNION ALL
+          SELECT 'by_day', 'DAY', '20261224', '20261225'
+          UNION ALL
+          SELECT 'by_hour', 'HOUR', '2026122509', '2026122510'
+    expect:
+      rows:
+        - table_id: int_range
+          earliest_partition_time: null
+          latest_partition_time: null
+        - table_id: by_year
+          earliest_partition_time: "2025-01-01 00:00:00+00:00"
+          latest_partition_time: "2026-01-01 00:00:00+00:00"
+        - table_id: by_month
+          earliest_partition_time: null
+          latest_partition_time: "2026-12-01 00:00:00+00:00"
+        - table_id: by_day
+          earliest_partition_time: "2026-12-24 00:00:00+00:00"
+          latest_partition_time: "2026-12-25 00:00:00+00:00"
+        - table_id: by_hour
+          earliest_partition_time: "2026-12-25 09:00:00+00:00"
+          latest_partition_time: "2026-12-25 10:00:00+00:00"

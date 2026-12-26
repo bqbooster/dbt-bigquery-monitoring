@@ -88,17 +88,17 @@ COALESCE(_dbt_max_partition, {{ null_fallback }})
 
   partition_field is the jobs_with_cost column that the model's partitions come
   from. With audit logs, `hour` is the hour of the log entry, which is later than
-  creation_time. A reprocessed `hour` partition must be read by `hour`: a filter
-  on creation_time would drop the jobs created before the window and logged in it.
+  creation_time. insert_overwrite replaces the `hour` partitions that a run reads,
+  so they must be read by `hour`: a filter on creation_time would drop the jobs
+  created before the first of them and logged in it.
   source_start keeps 2 days of margin for queue and run time, so that every job of
   a rewritten `hour` was created inside the lookback of jobs_with_cost.
 -#}
 {% macro jobs_done_incremental_hourly(select_list=none, partition_field='hour') -%}
-{%- set reprocess_by_log_hour = (
+{%- set read_by_log_hour = (
     partition_field == 'hour'
     and is_incremental()
     and dbt_bigquery_monitoring_variable_enable_gcp_bigquery_audit_logs()
-    and dbt_bigquery_monitoring_variable_jobs_reprocess_window_hours() > 0
 ) -%}
     (
       {% if select_list is none %}
@@ -109,7 +109,7 @@ COALESCE(_dbt_max_partition, {{ null_fallback }})
       {% endif %}
       FROM {{ ref('jobs_with_cost') }}
       WHERE
-          {%- if reprocess_by_log_hour %}
+          {%- if read_by_log_hour %}
             hour >= {{ get_partition_logic('HOUR', first_whole_partition((dbt_bigquery_monitoring_variable_lookback_window_days() | int) - 2)) }}
           {%- else %}
           {#- the table already exists, we read logs are above latest max partition or above lookback window #}

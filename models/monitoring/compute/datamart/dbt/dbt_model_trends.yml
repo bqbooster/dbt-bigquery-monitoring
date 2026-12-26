@@ -44,3 +44,39 @@ models:
         description: Total bytes processed by this model on this day.
       - name: total_bytes_billed
         description: Total bytes billed for this model on this day.
+
+unit_tests:
+  - name: dbt_model_trends_weights_durations
+    description: >
+      An hour with 99 short runs weighs 99 times more than an hour with 1 long run.
+    model: dbt_model_trends
+    given:
+      - input: ref('models_costs_incremental')
+        format: sql
+        rows: |
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY) AS hour,
+            'my_model' AS dbt_model_name,
+            99 AS query_count,
+            1.0 AS total_query_cost,
+            1000 AS total_slot_ms,
+            1.0 AS avg_duration_seconds,
+            5 AS max_duration_seconds,
+            2.0 AS median_duration_seconds,
+            3.0 AS p90_duration_seconds,
+            0 AS failed_runs,
+            0 AS cache_hit,
+            100 AS total_bytes_processed,
+            100 AS total_bytes_billed
+          UNION ALL
+          SELECT
+            TIMESTAMP_ADD(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), DAY), INTERVAL 1 HOUR),
+            'my_model', 1, 1.0, 500, 101.0, 101, 102.0, 103.0, 0, 0, 10, 10
+    expect:
+      rows:
+        - dbt_model_name: my_model
+          query_count: 100
+          avg_duration_seconds: 2.0
+          max_duration_seconds: 101
+          median_duration_seconds: 3.0
+          p90_duration_seconds: 4.0

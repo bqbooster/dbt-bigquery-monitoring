@@ -12,20 +12,12 @@ models:
         order_fields_by: "label"
         group_label: "Storage cost"
     columns:
-      - name: is_insertable_into
-        description: Indicates if the table is insertable.
-      - name: is_typed
-        description: Indicates if the table is typed.
-      - name: ddl
-        description: The Data Definition Language (DDL) statement for the table.
       - name: project_id
         description: The ID of the project containing the table.
       - name: dataset_id
         description: The ID of the dataset containing the table.
       - name: table_id
         description: The ID of the table.
-      - name: default_collation_name
-        description: The default collation name of the table.
       - name: project_number
         description: The number of the project containing the table.
       - name: creation_time
@@ -52,6 +44,8 @@ models:
         description: The long-term physical bytes of the table.
       - name: time_travel_physical_bytes
         description: The physical bytes used for time travel in the table.
+      - name: fail_safe_physical_bytes
+        description: Number of physical (compressed) bytes used by fail-safe storage (deleted or changed data)
       - name: table_type
         description: The type of the table.
       - name: active_logical_bytes_cost
@@ -64,12 +58,38 @@ models:
         description: The cost associated with long-term physical bytes.
       - name: time_travel_physical_bytes_cost
         description: The cost associated with time travel physical bytes.
+      - name: fail_safe_physical_bytes_cost
+        description: The cost of the fail-safe physical bytes part of the storage in the reference currency (default values are in dollars). Fail-safe data is deleted or changed data that BigQuery keeps for 7 days after the time travel window, for emergency recovery. The physical bytes are the data counted as compressed bytes.
       - name: factored_table_id
         description: The factored ID of the table.
-      - name: total_tb
-        description: The logical bytes table size in TiB.
-      - name: storage_cost
-        description: The storage cost of the table.
+      - name: total_logical_tb
+        description: Total number of logical (uncompressed) terabytes in the table or materialized view
+      - name: total_physical_tb
+        description: Total number of physical (compressed) terabytes used for storage, including active, long term, and time travel (deleted or changed data) terabytes
+      - name: logical_cost_monthly_forecast
+        description: The forecasted cost of the logical bytes cost part of the storage in the reference currency (default values are in dollars). The logical bytes are the data counted as raw (uncompressed) bytes.
+      - name: physical_cost_monthly_forecast
+        description: The forecasted monthly storage cost under the physical billing model, in the reference currency (default values are in dollars). Active physical bytes (which include time travel bytes) and fail-safe bytes are charged at the active physical price, long-term physical bytes at the long-term physical price.
+      - name: physical_cost_monthly_forecast_with_zero_time_travel_and_fail_safe
+        description: The physical billing forecast if there were no time travel or fail-safe bytes, in the reference currency (default values are in dollars), computed as active physical bytes minus time travel bytes at the active physical price, plus long-term physical bytes at the long-term physical price.
+      - name: time_travel_per_active_byte_ratio
+        description: The ratio of time travel bytes to active bytes
+      - name: fail_safe_per_active_byte_ratio
+        description: The ratio of fail safe bytes to active bytes
+      - name: active_compression_ratio
+        description: The ratio of active physical bytes to active logical bytes
+      - name: long_term_compression_ratio
+        description: The ratio of long term physical bytes to long term logical bytes
+      - name: storage_billing_model
+        description: The storage billing model used for this table (LOGICAL or PHYSICAL)
+      - name: cost_monthly_forecast
+        description: Current monthly forecasted cost for the table based on the storage billing model
+      - name: optimal_storage_billing_model
+        description: The optimal storage billing model for this table (LOGICAL or PHYSICAL) to minimize the costs
+      - name: storage_pricing_model_difference
+        description: The difference between the storage pricing model and the default pricing model
+      - name: potential_savings
+        description: Potential savings leveraging the right storage billing model
       - name: last_used_date
         description: >
           The last day a query referenced the table. NULL means no reference within the history kept by

@@ -23,7 +23,7 @@ WITH aggregated AS (
     ROUND(SUM(total_query_cost), 4) AS total_query_cost,
     ROUND(SUM(total_query_cost) / NULLIF(SUM(query_count), 0), 4) AS avg_query_cost,
     SUM(total_slot_ms) AS total_slot_ms,
-    AVG(avg_duration_seconds) AS avg_duration_seconds,
+    SAFE_DIVIDE(SUM(avg_duration_seconds * query_count), SUM(query_count)) AS avg_duration_seconds,
     SUM(total_bytes_processed) AS total_bytes_processed,
     SUM(total_bytes_billed) AS total_bytes_billed,
     MIN(hour) AS first_seen,

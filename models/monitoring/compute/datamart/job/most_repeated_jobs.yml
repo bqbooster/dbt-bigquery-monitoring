@@ -26,10 +26,10 @@ models:
         description: The total query cost.
       - name: total_slot_ms
         description: The total number of slot time milliseconds.
-      - name: total_slot_time
-        description: The total slot time in human-readable format.
       - name: query_count
         description: The total query count for the model.
+      - name: cache_hit
+        description: The number of queries served from the cache.
       - name: query_fingerprint
         description: >
           normalized_literals when present, otherwise the raw query text.

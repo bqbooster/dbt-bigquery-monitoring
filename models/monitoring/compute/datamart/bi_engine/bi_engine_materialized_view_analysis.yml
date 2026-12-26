@@ -3,8 +3,8 @@ version: 2
 models:
   - name: bi_engine_materialized_view_analysis
     description: >
-      Analyzes BI Engine usage and materialized view effectiveness across projects.
-      Identifies performance improvements from BigQuery's acceleration features.
+      Analyzes BI Engine usage by project and acceleration mode. Materialized view usage is not
+      included.
     config:
       meta:
         label: "BI Engine & Materialized View Analysis"
@@ -25,11 +25,5 @@ models:
         description: Performance classification for BI Engine usage
       - name: bi_engine_reasons
         description: Reasons for BI Engine acceleration decisions
-      - name: queries_using_materialized_views
-        description: Number of queries leveraging materialized views
-      - name: avg_slot_seconds_with_mv
-        description: Average slot seconds for queries using materialized views
-      - name: mv_tables_used
-        description: List of materialized view tables being used
       - name: optimization_recommendation
-        description: Specific recommendation for BI Engine and MV optimization
+        description: Specific recommendation for BI Engine optimization

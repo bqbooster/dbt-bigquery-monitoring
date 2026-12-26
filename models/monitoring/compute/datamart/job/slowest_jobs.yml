@@ -24,5 +24,5 @@ models:
         description: The email of the user who initiated the job.
       - name: total_slot_ms
         description: The total number of slot time milliseconds used by the job.
-      - name: total_run_time
-        description: The total run time of the job in a human-readable format.
+      - name: total_time_seconds
+        description: The run time of the job in seconds.

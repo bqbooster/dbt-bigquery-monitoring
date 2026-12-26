@@ -1,6 +1,6 @@
 {{
    config(
-    materialized='table',
+    materialized=dbt_bigquery_monitoring_variable_output_materialization(),
     )
 }}
 
@@ -30,6 +30,7 @@
   'free_storage_gb_per_month': dbt_bigquery_monitoring_variable_free_storage_gb_per_month(),
   'bi_engine_gb_hourly_price': dbt_bigquery_monitoring_variable_bi_engine_gb_hourly_price(),
   'lookback_window_days': dbt_bigquery_monitoring_variable_lookback_window_days(),
+  'table_reference_retention_days': dbt_bigquery_monitoring_variable_table_reference_retention_days(),
   'output_materialization': dbt_bigquery_monitoring_variable_output_materialization(),
   'output_limit_size': dbt_bigquery_monitoring_variable_output_limit_size(),
 } %}

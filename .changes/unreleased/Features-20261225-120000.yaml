@@ -1,0 +1,6 @@
+kind: Features
+body: 'Add table_reference_retention_days (DBT_BQ_MONITORING_TABLE_REFERENCE_RETENTION_DAYS) to keep more than lookback_window_days of table references, so unused_tables can tell when a table was last used beyond the lookback window. The default is lookback_window_days, which keeps the current behavior. On an existing table_reference_incremental, the variable needs an ALTER TABLE or a full refresh to take effect: see "Table usage history" in the package settings'
+time: 2026-12-25T12:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

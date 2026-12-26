@@ -112,7 +112,10 @@ See [Using the package](/using-the-package) and [Monitoring Datamarts](/datamart
 | Base models | `ephemeral` for the audit log and billing sources; `view` for `jobs_with_cost`, `storage_with_cost`, `table_and_storage_with_cost`, `jobs_from_audit_logs` | same |
 | `jobs_with_cost` | `view` over `lookback_window_days` of jobs; the source scan includes one extra day | same |
 | Intermediate | `incremental` (`insert_overwrite`, partitioned by hour or day) | same |
-| Datamarts | mostly `view`; `daily_spend` is `incremental`; `dbt_bigquery_monitoring_options`, `dataset_with_cost`, `unused_tables` and `most_repeated_models` are `table` | same |
+| Datamarts | mostly `view`; `daily_spend` is `incremental`; `dbt_bigquery_monitoring_options`, `dataset_with_cost`, `unused_tables` and `most_repeated_models` are `table` by default | same |
 
 Setting `google_information_schema_model_materialization` forces one materialization on the
 `INFORMATION_SCHEMA` models in both modes (see [package settings](/configuration/package-settings)).
+
+From the first version after 0.28.0, `output_materialization` can turn those four `table` datamarts
+into views (see [output materialization](/configuration/package-settings#output-materialization)).

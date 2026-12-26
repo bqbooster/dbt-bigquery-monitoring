@@ -8,7 +8,7 @@
       "data_type": "timestamp",
       "copy_partitions": dbt_bigquery_monitoring_variable_use_copy_partitions()
     },
-    partition_expiration_days = dbt_bigquery_monitoring_variable_lookback_window_days()
+    partition_expiration_days = dbt_bigquery_monitoring_variable_table_reference_retention_days()
     )
 }}
 SELECT

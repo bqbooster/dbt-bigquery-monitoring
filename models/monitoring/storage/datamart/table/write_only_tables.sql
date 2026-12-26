@@ -15,6 +15,8 @@ WITH last_read AS (
     MAX(day) AS last_read_date,
     SUM(reference_count) AS total_reference_count
   FROM {{ ref('table_reference_incremental') }}
+  {#- table_reference_incremental can keep more days than the lookback window #}
+  WHERE day >= {{ lower_boundary_no_data('DAY') }}
   GROUP BY project_id, dataset_id, table_id
 )
 

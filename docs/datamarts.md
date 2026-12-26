@@ -12,7 +12,7 @@ The SQL examples use `{{ ref('...') }}`, so they run inside your dbt project (fo
 
 :::note Retention
 
-Most job-level datamarts (`most_expensive_jobs`, `slowest_jobs`, `most_expensive_users`, `most_expensive_models`, `job_performance_insights`, and the table usage datamarts) read intermediate tables that keep only `lookback_window_days` of data (7 days by default). Hourly and per-minute cost tables keep `output_partition_expiration_days` (365 days by default). See [Data retention](/upgrading#data-retention).
+Most job-level datamarts (`most_expensive_jobs`, `slowest_jobs`, `most_expensive_users`, `most_expensive_models`, `job_performance_insights`, and the table usage datamarts) read intermediate tables that keep only `lookback_window_days` of data (7 days by default). Versions after 0.28.0 can keep more for `unused_tables` (see [table usage history](/configuration/package-settings#table-usage-history)). Hourly and per-minute cost tables keep `output_partition_expiration_days` (365 days by default). See [Data retention](/upgrading#data-retention).
 
 :::
 
@@ -642,7 +642,7 @@ LIMIT 10
 
 ### `unused_tables`
 
-All tables with their last-used date, taken from `table_reference_incremental`. That table keeps only `lookback_window_days` of job references (7 days by default), so a null `last_used_date` means the table was not referenced by a job within that window, not that it was never queried. Check a longer history before you archive or delete a table.
+All tables with their last-used date, taken from `table_reference_incremental`. By default that table keeps only `lookback_window_days` of job references (7 days), so a null `last_used_date` means the table was not referenced by a job within that window, not that it was never queried. Check a longer history before you archive or delete a table: versions after 0.28.0 can [keep more of it](/configuration/package-settings#table-usage-history).
 
 **Key columns:** `project_id`, `dataset_id`, `table_id`, `last_used_date`, `cost_monthly_forecast`, `total_rows`, `total_logical_bytes`, `storage_last_modified_time`
 

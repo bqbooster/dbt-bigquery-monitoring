@@ -1,6 +1,6 @@
 {{
    config(
-    materialized='table',
+    materialized=dbt_bigquery_monitoring_variable_output_materialization(),
     )
 }}
 WITH last_used_date AS (

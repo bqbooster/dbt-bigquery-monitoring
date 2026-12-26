@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Fix the label and description of unused_tables (it was labelled "Most Expensive Tables") and document last_used_date: NULL means not referenced within the kept history, not never used'
+time: 2026-12-25T12:02:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

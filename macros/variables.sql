@@ -67,6 +67,8 @@
     {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('per_billed_tb_price', 'DBT_BQ_MONITORING_PER_BILLED_TB_PRICE', 6.25) | as_number) }}
 {% endmacro %}
 
+{#- Informational only: shown in dbt_bigquery_monitoring_options, never subtracted from a cost.
+    The free tier applies per billing account and month, which a job cost cannot reflect. -#}
 {% macro dbt_bigquery_monitoring_variable_free_tb_per_month() %}
     {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('free_tb_per_month', 'DBT_BQ_MONITORING_FREE_TB_PER_MONTH', 1) | as_number) }}
 {% endmacro %}
@@ -142,11 +144,14 @@
     {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('long_term_physical_storage_gb_price', 'DBT_BQ_MONITORING_LONG_TERM_PHYSICAL_STORAGE_GB_PRICE', 0.02) | as_number) }}
 {% endmacro %}
 
+{#- Informational only: shown in dbt_bigquery_monitoring_options, never subtracted from a cost.
+    The free tier applies per billing account and month, which a table cost cannot reflect. -#}
 {% macro dbt_bigquery_monitoring_variable_free_storage_gb_per_month() %}
     {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('free_storage_gb_per_month', 'DBT_BQ_MONITORING_FREE_STORAGE_GB_PER_MONTH', 10) | as_number) }}
 {% endmacro %}
 
 /* BI Engine pricing */
+{#- Informational only: shown in dbt_bigquery_monitoring_options, no model computes a BI Engine cost. -#}
 {% macro dbt_bigquery_monitoring_variable_bi_engine_gb_hourly_price() %}
     {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('bi_engine_gb_hourly_price', 'DBT_BQ_MONITORING_BI_ENGINE_GB_HOURLY_PRICE', 0.0416) | as_number) }}
 {% endmacro %}
@@ -205,6 +210,29 @@
     {{ return(parsed.days) }}
 {% endmacro %}
 
+{#
+  Days of history kept by table_reference_incremental, which gives
+  unused_tables its last_used_date. Defaults to lookback_window_days. A shorter
+  retention would expire days that read_heavy_tables and write_only_tables read.
+#}
+{% macro dbt_bigquery_monitoring_variable_table_reference_retention_days() %}
+    {% set lookback_days = dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_lookback_window_days() %}
+    {% set raw_days = dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('table_reference_retention_days', 'DBT_BQ_MONITORING_TABLE_REFERENCE_RETENTION_DAYS', none) %}
+    {% if raw_days is none %}
+        {{ return(lookback_days) }}
+    {% endif %}
+    {#- Env vars arrive as strings. The round trip rejects blanks, decimals, and text. -#}
+    {% set text = raw_days | string | trim %}
+    {% set days = text | int(default=0) %}
+    {% if days | string != text or days < lookback_days | int %}
+        {% do exceptions.raise_compiler_error(
+            "table_reference_retention_days must be an integer greater than or equal to lookback_window_days ("
+            ~ lookback_days ~ "), got: " ~ raw_days
+        ) %}
+    {% endif %}
+    {{ return(days) }}
+{% endmacro %}
+
 /* Billing data can be late, a safe window is to refresh data for the past 3 days */
 {% macro dbt_bigquery_monitoring_variable_lookback_incremental_billing_window_days() %}
     {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('lookback_incremental_billing_window_days', 'DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS', 3) | as_number) }}
@@ -214,8 +242,16 @@
    PROJECT OUTPUT CONFIGURATION
    ============================================== */
 
+{#- Materialization of the datamarts built as tables by default. Incremental and
+    intermediate models hold history, and the other datamarts are always views. -#}
 {% macro dbt_bigquery_monitoring_variable_output_materialization() %}
-    {{ return(dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('output_materialization', 'DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION', 'table')) }}
+    {% set materialization = dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_priority('output_materialization', 'DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION', 'table') %}
+    {% if materialization not in ['table', 'view'] %}
+        {% do exceptions.raise_compiler_error(
+            "output_materialization must be 'table' or 'view', got: " ~ materialization
+        ) %}
+    {% endif %}
+    {{ return(materialization) }}
 {% endmacro %}
 
 {% macro dbt_bigquery_monitoring_variable_output_limit_size() %}
@@ -363,6 +399,7 @@
         {'dbt_var': 'bi_engine_gb_hourly_price', 'env_var': 'DBT_BQ_MONITORING_BI_ENGINE_GB_HOURLY_PRICE', 'default': 0.0416, 'format': 'string'},
         {'dbt_var': 'lookback_window_days', 'env_var': 'DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS', 'default': 7, 'format': 'string'},
         {'dbt_var': 'initial_backfill_days', 'env_var': 'DBT_BQ_MONITORING_INITIAL_BACKFILL_DAYS', 'default': 166, 'format': 'string'},
+        {'dbt_var': 'table_reference_retention_days', 'env_var': 'DBT_BQ_MONITORING_TABLE_REFERENCE_RETENTION_DAYS', 'default': dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_lookback_window_days(), 'format': 'string'},
         {'dbt_var': 'lookback_incremental_billing_window_days', 'env_var': 'DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS', 'default': 3, 'format': 'string'},
         {'dbt_var': 'output_materialization', 'env_var': 'DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION', 'default': 'table', 'format': 'string'},
         {'dbt_var': 'output_limit_size', 'env_var': 'DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE', 'default': 1000, 'format': 'string'},

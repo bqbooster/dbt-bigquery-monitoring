@@ -22,13 +22,27 @@ models:
         description: The minute of the compute cost.
       - name: project_id
         description: The project id of the job.
+      - name: reservation_id
+        description: The reservation id of the job.
       - name: total_query_cost
         description: The total cost of all queries run during the minute.
       - name: failing_query_cost
         description: The total cost of all queries that failed during the minute.
+      - name: total_bytes_processed
+        description: The total bytes processed during the minute.
+      - name: total_bytes_billed
+        description: The total bytes billed during the minute.
       - name: total_slot_ms
         description: The total number of slot time milliseconds used by all queries during the minute.
-      - name: total_slot_time
-        description: The total number of slot time in human readable format used by all queries during the minute.
       - name: query_count
         description: The total number of queries run during the minute.
+      - name: unique_users
+        description: The sum of the distinct counts of compute_rollup_per_minute, so a user seen in several groups of that model is counted several times.
+      - name: unique_sessions
+        description: The sum of the distinct counts of compute_rollup_per_minute, so a session seen in several groups of that model is counted several times.
+      - name: cache_hits
+        description: The number of queries served from the cache during the minute.
+      - name: avg_duration_seconds
+        description: The average job duration in seconds during the minute.
+      - name: job_state
+        description: A struct with the number of done, running and pending jobs.

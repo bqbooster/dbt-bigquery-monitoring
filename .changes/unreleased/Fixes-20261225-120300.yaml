@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Fix the documented columns of 18 models. The YAML of unused_tables, table_and_storage_with_cost, most_expensive_jobs, slowest_jobs and others described columns that the models do not produce, such as ddl, storage_cost or total_slot_time, and missed some that they do. Only the documentation changes: no column is added to or removed from a table'
+time: 2026-12-25T12:03:00.000000Z
+custom:
+    Author: Kayrnt
+    Issue: ""

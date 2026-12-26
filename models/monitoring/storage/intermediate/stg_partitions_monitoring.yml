@@ -15,15 +15,132 @@ models:
         description: The name of the table.
       - name: partition_type
         description: >
-          The type of partitioning used for the table. Can be YEAR, MONTH, DAY, or HOUR,
-          determined by the format of the partition_id.
+          The type of partitioning used for the table: YEAR, MONTH, DAY, HOUR or INTEGER.
+          INTEGER comes from the integer range partitioning in the DDL of the table. The other types are
+          determined by the format of the partition_id. If the DDL is not available, a partition_id that is
+          not a valid date is INTEGER.
       - name: earliest_partition_id
-        description: The ID of the earliest partition for the table.
+        description: The ID of the earliest partition for the table (the lowest number for integer ranges).
       - name: latest_partition_id
-        description: The ID of the latest partition for the table.
+        description: The ID of the latest partition for the table (the highest number for integer ranges).
       - name: partition_count
         description: The total number of partitions for the table.
       - name: sum_total_logical_bytes
         description: The sum of total_logical_bytes across all partitions of the table.
       - name: max_last_updated_time
         description: The most recent last_modified_time across all partitions of the table.
+
+unit_tests:
+  - name: stg_partitions_monitoring_partition_type
+    description: >
+      The DDL tells integer range partitions from dates, even when an ID also reads as a date.
+      Without the DDL, an ID that is not a valid date is an integer.
+    model: stg_partitions_monitoring
+    given:
+      - input: ref('information_schema_partitions')
+        format: sql
+        rows: |
+          SELECT
+            'p1' AS table_catalog,
+            'd1' AS table_schema,
+            'int_range' AS table_name,
+            '100000' AS partition_id,
+            10 AS total_logical_bytes,
+            TIMESTAMP('2026-12-25') AS last_modified_time
+          UNION ALL
+          SELECT 'p1', 'd1', 'int_range', '202612', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'int_range', '2026', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'int_range', '20261225', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'int_range', '99', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'int_range', '__NULL__', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'int_range', '__UNPARTITIONED__', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_day', '20261225', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_day', '20261224', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_day', '__NULL__', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_day', '__UNPARTITIONED__', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_hour', '2026122510', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_month', '202612', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_year', '2026', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'no_ddl', '100000', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'no_ddl_day', '20261225', 10, TIMESTAMP('2026-12-25')
+          UNION ALL
+          SELECT 'p1', 'd1', 'unpartitioned', CAST(NULL AS STRING), 10, TIMESTAMP('2026-12-25')
+      - input: ref('information_schema_tables')
+        format: sql
+        rows: |
+          SELECT 'p1' AS table_catalog, 'd1' AS table_schema, 'int_range' AS table_name, 'CREATE TABLE t\n(\n  id INT64\n)\nPARTITION BY RANGE_BUCKET(id, GENERATE_ARRAY(0, 30000000, 1));' AS ddl
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_day', 'CREATE TABLE t\n(\n  id INT64\n)\nPARTITION BY DATE(created_at);'
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_hour', 'CREATE TABLE t\n(\n  id INT64\n)\nPARTITION BY TIMESTAMP_TRUNC(created_at, HOUR);'
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_month', 'CREATE TABLE t\n(\n  id INT64\n)\nPARTITION BY DATE_TRUNC(day, MONTH);'
+          UNION ALL
+          SELECT 'p1', 'd1', 'by_year', 'CREATE TABLE t\n(\n  id INT64\n)\nPARTITION BY DATE_TRUNC(day, YEAR);'
+      - input: ref('information_schema_table_options')
+        format: sql
+        rows: |
+          SELECT
+            'p1' AS table_catalog,
+            'd1' AS table_schema,
+            'by_day' AS table_name,
+            'partition_expiration_days' AS option_name,
+            '30' AS option_value
+    expect:
+      rows:
+        - table_id: int_range
+          partition_type: INTEGER
+          partition_expiration_days: null
+          earliest_partition_id: "99"
+          latest_partition_id: "20261225"
+          partition_count: 5
+        - table_id: by_day
+          partition_type: DAY
+          partition_expiration_days: 30
+          earliest_partition_id: "20261224"
+          latest_partition_id: "20261225"
+          partition_count: 2
+        - table_id: by_hour
+          partition_type: HOUR
+          partition_expiration_days: null
+          earliest_partition_id: "2026122510"
+          latest_partition_id: "2026122510"
+          partition_count: 1
+        - table_id: by_month
+          partition_type: MONTH
+          partition_expiration_days: null
+          earliest_partition_id: "202612"
+          latest_partition_id: "202612"
+          partition_count: 1
+        - table_id: by_year
+          partition_type: YEAR
+          partition_expiration_days: null
+          earliest_partition_id: "2026"
+          latest_partition_id: "2026"
+          partition_count: 1
+        - table_id: no_ddl
+          partition_type: INTEGER
+          partition_expiration_days: null
+          earliest_partition_id: "100000"
+          latest_partition_id: "100000"
+          partition_count: 1
+        - table_id: no_ddl_day
+          partition_type: DAY
+          partition_expiration_days: null
+          earliest_partition_id: "20261225"
+          latest_partition_id: "20261225"
+          partition_count: 1

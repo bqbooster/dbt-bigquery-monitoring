@@ -91,7 +91,10 @@ LIMIT 10
 
 **Access & Security**
 *   `object_privileges` (who can see what)
+*   `row_access_policies` (row-level security policies and their filters; disabled by default because it needs [more rights](/required-rights))
 *   `search_indexes`, `vector_indexes`
+*   `ai_indexes`, `ai_index_columns` (preview, disabled by default)
+*   `search_index_storage_usage_timeline_by_folder` (daily billable storage of search indexes; preview, disabled by default)
 
 **Configuration & Reservations**
 *   `reservations`, `assignments` (slots management)
@@ -99,5 +102,16 @@ LIMIT 10
 *   `failover_history` (managed disaster-recovery failovers; preview, disabled by default)
 *   `bi_capacities` (BI Engine)
 *   `effective_project_options`
+
+Enable a model that is disabled by default from your root `dbt_project.yml`:
+
+```yaml
+models:
+  dbt_bigquery_monitoring:
+    information_schema:
+      access_control:
+        information_schema_row_access_policies:
+          +enabled: true
+```
 
 ...and many more mapping to the official [BigQuery Information Schema](https://cloud.google.com/bigquery/docs/information-schema-intro).

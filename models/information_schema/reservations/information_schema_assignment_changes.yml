@@ -18,8 +18,9 @@ models:
     description: Name of the reservation that the assignment uses.
     data_type: STRING
   - name: job_type
-    description: "The type of job that can use the reservation. Can be\n        PIPELINE\
-      \ or QUERY."
+    description: "The type of job that can use the reservation. Can be\n        PIPELINE,\
+      \ QUERY, CONTINUOUS,\n        ML_EXTERNAL, or BACKGROUND. When\n        assignment_type\
+      \ is SCHEDULING_POLICY, this\n        value is JOB_TYPE_UNSPECIFIED."
     data_type: STRING
   - name: assignee_id
     description: ID that uniquely identifies the assignee resource.
@@ -43,3 +44,30 @@ models:
   - name: state
     description: "State of the assignment. Can be PENDING or\n        ACTIVE."
     data_type: STRING
+  - name: principal
+    description: "The IAM principal identifier the reservation assignment is\n   \
+      \     scoped to, for example,\n        principal://goog/subject/USER_EMAIL_ADDRESS\
+      \ for\n        a Google Account or\n        principal://iam.googleapis.com/projects/-/serviceAccounts/SA_EMAIL_ADDRESS\n\
+      \        for a service account. NULL if the assignment applies to\n        all\
+      \ principals in the assignee resource. For more information, see\n        User-specific\n\
+      \        assignments."
+    data_type: STRING
+  - name: assignment_type
+    description: "Type of the assignment. Can be RESERVATION_SELECTION for\n     \
+      \   assignments that route jobs to a reservation, or\n        SCHEDULING_POLICY\
+      \ for\n        project caps and scheduling policy overrides.\n        If a change\
+      \ to a reservation-selection assignment occurred before\n        assignment_type\
+      \ tracking was supported, this value is\n        NULL."
+    data_type: STRING
+  - name: scheduling_policy
+    description: 'Project-specific project caps and scheduling policy overrides for
+      assignee_id within the reservation, or NULL if assignment_type isn''t SCHEDULING_POLICY.
+      Fields include the following:
+
+
+      max_slots: the limit on the slot consumption of queries running for assignee_id
+      in the reservation, or NULL if unset.
+
+      concurrency: the limit on the number of simultaneous queries admitted for assignee_id
+      in the reservation, or NULL if unset.'
+    data_type: STRUCT

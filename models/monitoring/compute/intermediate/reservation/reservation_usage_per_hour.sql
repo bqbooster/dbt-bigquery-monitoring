@@ -44,4 +44,6 @@ SELECT
   END AS autoscaling_status
 FROM
   {{ ref('reservation_usage_per_minute') }}
+{#- insert_overwrite rewrites whole days: read the minutes of those days only. #}
+{{ compute_incremental_minute_filter('minute', 'DAY') }}
 GROUP BY ALL

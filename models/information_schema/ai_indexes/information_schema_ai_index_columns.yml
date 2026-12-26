@@ -1,0 +1,20 @@
+version: 2
+models:
+- name: information_schema_ai_index_columns
+  columns:
+  - name: index_catalog
+    description: The name of the project that contains the dataset.
+    data_type: STRING
+  - name: index_schema
+    description: The name of the dataset that contains the AI index.
+    data_type: STRING
+  - name: table_name
+    description: The name of the table that the AI index is created on.
+    data_type: STRING
+  - name: index_name
+    description: The name of the AI index.
+    data_type: STRING
+  - name: index_column_name
+    description: "The name of an AI-indexed column. For AI indexes created with\n\
+      \        AUTO COLUMNS, this view lists every column that was\n        selected."
+    data_type: STRING

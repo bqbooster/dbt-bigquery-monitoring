@@ -74,6 +74,10 @@ models:
         description: Number of physical (compressed) bytes used by time travel storage (deleted or changed data)
         data_type: INT64
 
+      - name: fail_safe_physical_bytes
+        description: Number of physical (compressed) bytes used by fail-safe storage (deleted or changed data)
+        data_type: INT64
+
       - name: table_type
         description: The type of table. For example, `EXTERNAL` or `BASE TABLE`
         data_type: STRING

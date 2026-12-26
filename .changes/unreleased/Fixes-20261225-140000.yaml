@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Do not count successful requests as errors in write_ingestion_cost_per_table and write_ingestion_errors_analysis. BigQuery gives successful Storage Write API requests the error code OK, which both models took for an error. error_count now counts failed requests instead of timeline rows, as documented, so error_count and error_rate change'
+time: 2026-12-25T14:00:00.000000Z
+custom:
+    Author: Kayrnt
+    Issue: ""

@@ -707,6 +707,8 @@ LIMIT 20
 
 Lists all partitioned tables with their partition type, count, and earliest/latest partition timestamps. Useful for auditing partition health and identifying tables with partition expiration issues.
 
+`partition_type` is `YEAR`, `MONTH`, `DAY`, `HOUR` or `INTEGER`. Integer range partitions are recognized from the table DDL. They have no `earliest_partition_time` or `latest_partition_time`, and their earliest and latest IDs are the lowest and highest numbers.
+
 **Key columns:** `project_id`, `dataset_id`, `table_id`, `partition_type`, `partition_count`, `earliest_partition_id`, `latest_partition_id`, `earliest_partition_time`, `latest_partition_time`
 
 ```sql
@@ -771,9 +773,11 @@ LIMIT 20
 
 ### `dataset_with_potential_savings`
 
-Aggregates potential savings by switching billing model, grouped at the dataset level. Surfaces the datasets where changing the billing model would have the biggest impact.
+Lists the datasets that would cost less under the other storage billing model. The billing model is set per dataset, so `potential_savings` counts all its base tables, including those that would cost more after the switch.
 
-**Key columns:** `project_id`, `dataset_id`, `storage_billing_model`, `optimal_storage_billing_model`, `maximum_potential_savings`, `logical_cost_monthly_forecast`, `physical_cost_monthly_forecast`
+`maximum_potential_savings` counts only the tables that gain. The dataset cannot reach it if other tables lose, so use `potential_savings` to decide.
+
+**Key columns:** `project_id`, `dataset_id`, `storage_billing_model`, `optimal_storage_billing_model`, `potential_savings`, `maximum_potential_savings`, `logical_cost_monthly_forecast`, `physical_cost_monthly_forecast`
 
 ```sql
 -- Datasets with the most savings potential from billing model switch
@@ -781,9 +785,9 @@ SELECT
   CONCAT(project_id, '.', dataset_id) AS dataset_path,
   storage_billing_model         AS current_model,
   optimal_storage_billing_model AS better_model,
-  ROUND(maximum_potential_savings, 2) AS max_savings_usd
+  ROUND(potential_savings, 2)   AS savings_usd_per_month
 FROM {{ ref('dataset_with_potential_savings') }}
-ORDER BY max_savings_usd DESC
+ORDER BY savings_usd_per_month DESC
 LIMIT 20
 ```
 

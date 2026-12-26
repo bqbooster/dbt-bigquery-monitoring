@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Stop partitions_monitoring from failing on integer range partitions. A partition ID such as 100000 was read as a month, so the view failed with a parse error. The partitioning type now comes from the table DDL. If the DDL is not available, an ID that is not a valid date is an integer. An integer range table now has one row with partition_type INTEGER instead of one row per ID length, and its earliest and latest IDs are compared as numbers. stg_partitions_monitoring now reads information_schema_tables'
+time: 2026-12-26T11:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

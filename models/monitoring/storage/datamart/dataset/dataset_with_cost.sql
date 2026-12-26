@@ -43,8 +43,11 @@ SELECT
   total_logical_bytes / POW(1024, 4) AS total_logical_tb,
   total_physical_bytes / POW(1024, 4) AS total_physical_tb,
   (active_logical_bytes_cost + long_term_logical_bytes_cost) AS logical_cost_monthly_forecast,
-  (active_physical_bytes_cost + long_term_physical_bytes_cost) AS physical_cost_monthly_forecast,
-  ((active_physical_bytes_cost - time_travel_physical_bytes_cost - fail_safe_physical_bytes_cost) + long_term_physical_bytes_cost) AS physical_cost_monthly_forecast_with_zero_time_travel_and_fail_safe,
+  {#- Physical billing charges fail-safe bytes at the active physical price. Active
+      physical bytes already include time travel bytes, fail-safe bytes are not in them.
+      See https://cloud.google.com/bigquery/docs/information-schema-table-storage #}
+  (active_physical_bytes_cost + fail_safe_physical_bytes_cost + long_term_physical_bytes_cost) AS physical_cost_monthly_forecast,
+  ((active_physical_bytes_cost - time_travel_physical_bytes_cost) + long_term_physical_bytes_cost) AS physical_cost_monthly_forecast_with_zero_time_travel_and_fail_safe,
   SAFE_DIVIDE(time_travel_physical_bytes, active_physical_bytes) AS time_travel_per_active_byte_ratio,
   SAFE_DIVIDE(fail_safe_physical_bytes, active_physical_bytes) AS fail_safe_per_active_byte_ratio,
   SAFE_DIVIDE(active_logical_bytes, (active_physical_bytes - time_travel_physical_bytes)) AS active_compression_ratio,

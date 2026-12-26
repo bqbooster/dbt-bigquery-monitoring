@@ -24,7 +24,7 @@ models:
       - name: logical_cost_monthly_forecast
         description: The forecasted monthly storage cost for the table under the logical billing model.
       - name: physical_cost_monthly_forecast
-        description: The forecasted monthly storage cost for the table under the physical billing model.
+        description: The forecasted monthly storage cost under the physical billing model, in the reference currency (default values are in dollars). Active physical bytes (which include time travel bytes) and fail-safe bytes are charged at the active physical price, long-term physical bytes at the long-term physical price.
       - name: storage_pricing_model_difference
         description: The difference between the storage pricing model and the default pricing model
       - name: logical_part_potential_savings

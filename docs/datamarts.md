@@ -743,6 +743,8 @@ LIMIT 20
 
 Storage cost breakdown aggregated at dataset level, with both logical and physical billing model costs so you can compare them. Includes time travel and fail-safe byte breakdowns.
 
+The physical forecast follows the [TABLE_STORAGE](https://cloud.google.com/bigquery/docs/information-schema-table-storage) formula: active physical bytes (which already include time travel bytes) plus fail-safe bytes at the active physical price, plus long-term physical bytes at the long-term physical price. The same formula is used by `storage_with_cost` and the table and dataset models built on it.
+
 **Key columns:** `project_id`, `dataset_id`, `total_logical_bytes`, `total_physical_bytes`, `logical_cost_monthly_forecast`, `physical_cost_monthly_forecast`, `prefer_physical_pricing_model`, `storage_pricing_model_difference`
 
 ```sql

@@ -3,10 +3,12 @@ version: 2
 models:
   - name: unused_tables
     description: >
-      A model that selects data from table_and_storage_with_cost with a LEFT JOIN on table_reference_incremental.
+      Every table of storage_with_cost with its storage cost and the last day a query referenced it.
+      Usage comes from table_reference_incremental, which keeps table_reference_retention_days of history
+      (lookback_window_days by default), so a table last queried before that has a NULL last_used_date.
     config:
       meta:
-        label: "Most Expensive Tables"
+        label: "Unused Tables"
         order_fields_by: "label"
         group_label: "Storage cost"
     columns:
@@ -68,3 +70,7 @@ models:
         description: The logical bytes table size in TiB.
       - name: storage_cost
         description: The storage cost of the table.
+      - name: last_used_date
+        description: >
+          The last day a query referenced the table. NULL means no reference within the history kept by
+          table_reference_incremental, not that the table was never used.

@@ -22,7 +22,8 @@ A full refresh rebuilds a table from its sources. Some sources keep less history
 | `compute_rollup_per_hour`, `compute_cost_per_hour` | their per-minute tables (no time filter) | Safe |
 | `reservation_usage_per_hour` | `reservation_usage_per_minute` (no time filter) | Safe |
 | `compute_billing_per_hour`, `storage_billing_per_hour` | the billing export | Safe, as long as the export still holds the history |
-| `jobs_costs_incremental`, `users_costs_incremental`, `models_costs_incremental`, `table_reference_incremental`, `job_performance_insights`, `job_performance_insights_per_hour` | `jobs_with_cost` (last `lookback_window_days`) | Nothing to lose: these tables only keep `lookback_window_days` |
+| `jobs_costs_incremental`, `users_costs_incremental`, `models_costs_incremental`, `job_performance_insights`, `job_performance_insights_per_hour` | `jobs_with_cost` (last `lookback_window_days`) | Nothing to lose: these tables only keep `lookback_window_days` |
+| `table_reference_incremental` | `jobs_with_cost` (last `lookback_window_days`) | Nothing to lose by default. With a longer [`table_reference_retention_days`](/configuration/package-settings#table-usage-history) (versions after 0.28.0), loses everything older than `lookback_window_days` |
 | `compute_rollup_per_minute` | `jobs_with_cost` (last `lookback_window_days`) | Loses everything older than `lookback_window_days` |
 | `reservation_usage_per_minute` | `compute_cost_per_minute` (last `lookback_window_days`) | Loses everything older than `lookback_window_days` |
 | `daily_spend` | hourly tables (kept `output_partition_expiration_days`) | Loses days older than the hourly tables' retention. It has no partition expiration, so it can hold more history than they do |
@@ -44,7 +45,7 @@ Retention is set by partition expiration on the intermediate tables:
 | Retention | Models |
 |---|---|
 | `output_partition_expiration_days` (365 days by default) | `compute_rollup_per_minute`, `compute_rollup_per_hour`, `compute_cost_per_minute`, `compute_cost_per_hour`, `compute_billing_per_hour`, `storage_billing_per_hour`, `reservation_usage_per_minute`, `reservation_usage_per_hour` |
-| `lookback_window_days` (7 days by default) | `jobs_costs_incremental` (and the job datamarts built on it, such as `most_expensive_jobs` and `slowest_jobs`), `users_costs_incremental`, `models_costs_incremental`, `job_performance_insights`, `job_performance_insights_per_hour`, `table_reference_incremental` |
+| `lookback_window_days` (7 days by default) | `jobs_costs_incremental` (and the job datamarts built on it, such as `most_expensive_jobs` and `slowest_jobs`), `users_costs_incremental`, `models_costs_incremental`, `job_performance_insights`, `job_performance_insights_per_hour`, and `table_reference_incremental` unless `table_reference_retention_days` is set (versions after 0.28.0) |
 | None | `daily_spend` |
 | 180 days | The `information_schema_jobs*`, `information_schema_jobs_timeline*`, `information_schema_sessions*` and `information_schema_shared_dataset_usage` models, when they are materialized as tables (project mode). In region mode they are ephemeral and keep nothing |
 

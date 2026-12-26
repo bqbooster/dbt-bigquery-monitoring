@@ -128,14 +128,50 @@ Views that read `jobs_with_cost` directly cover that same window: `jobs_by_proje
 |----------|-------------------|-------------|---------|
 | `lookback_window_days` | `DBT_BQ_MONITORING_LOOKBACK_WINDOW_DAYS` | Monitoring window in days. `jobs_with_cost` keeps only this many days. | `7` |
 | `initial_backfill_days` | `DBT_BQ_MONITORING_INITIAL_BACKFILL_DAYS` | Days of history `project_by_project_table` loads on the first build, on full refresh, and as the furthest incremental catch-up (the greater of the current max partition and this many days). Does not follow `lookback_window_days`. Integer from 1 to 166 (`166 * 24 = 3984` hourly partitions, under BigQuery's 4000-partition insert limit). `0`, negatives, values above 166, and non-integer strings fail compilation. An environment variable may be a digit string such as `"166"`. | `166` |
+| `table_reference_retention_days` | `DBT_BQ_MONITORING_TABLE_REFERENCE_RETENTION_DAYS` | Requires a version after 0.28.0. Days of history kept by `table_reference_incremental`, which gives `unused_tables` its `last_used_date`. Integer greater than or equal to `lookback_window_days`; other values fail compilation. See [table usage history](#table-usage-history) before you change it | `lookback_window_days` |
 | `lookback_incremental_billing_window_days` | `DBT_BQ_MONITORING_LOOKBACK_INCREMENTAL_BILLING_WINDOW_DAYS` | Days of billing export that `compute_billing_per_hour` and `storage_billing_per_hour` re-read on each incremental run, to pick up late billing rows. Only used when the [billing export](/configuration/gcp-billing) is enabled | `3` |
+| `output_materialization` | `DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION` | Has an effect only in versions after 0.28.0. `table` or `view`, for `dataset_with_cost`, `dbt_bigquery_monitoring_options`, `most_repeated_models` and `unused_tables` only. Other values fail compilation. See [output materialization](#output-materialization) | `table` |
 | `output_limit_size` | `DBT_BQ_MONITORING_OUTPUT_LIMIT_SIZE` | Row limit (and rank cut-off) of the "top N" datamarts such as `most_expensive_jobs`, `slowest_jobs`, `most_expensive_users`, `most_expensive_tables` or `cost_by_label` | `1000` |
 | `output_partition_expiration_days` | `DBT_BQ_MONITORING_TABLE_EXPIRATION_DAYS` | Partition expiration (`partition_expiration_days`) of the long-history incremental models. See [data retention](/upgrading#data-retention) for the models it applies to | `365` days |
 | `use_copy_partitions` | `DBT_BQ_MONITORING_USE_COPY_PARTITIONS` | Use dbt-bigquery's `copy_partitions` option for `insert_overwrite` incremental models (partitions are replaced with copy jobs instead of a `MERGE`) | `true` |
 | `google_information_schema_model_materialization` | `DBT_BQ_MONITORING_GOOGLE_INFORMATION_SCHEMA_MODELS_MATERIALIZATION` | Forces one materialization on the `INFORMATION_SCHEMA` models, in region mode and in project mode. Leave it unset to get the defaults: `ephemeral` in region mode (the 3 project-options models are views and `information_schema_partitions` uses `information_schema_batched_table`), `project_by_project_table` in project mode | unset |
 | `partitions_table_batch_size` | `DBT_BQ_MONITORING_PARTITIONS_TABLE_BATCH_SIZE` | Max tables per `INFORMATION_SCHEMA.PARTITIONS` query. BigQuery rejects scans of more than 1000 tables; the package lists tables and queries oversized datasets in batches. Defaults to 900 to stay under the limit. Datasets at or below this size keep a single unfiltered `PARTITIONS` query. | `900` |
 
-`output_materialization` (`DBT_BQ_MONITORING_OUTPUT_MATERIALIZATION`, default `table`) is printed by the debug operation and stored in `dbt_bigquery_monitoring_options`, but no model reads it: it does not change any materialization.
+### Output materialization
+
+Versions up to 0.28.0 accept `output_materialization` but ignore it. Later versions apply it to the four datamarts `dataset_with_cost`, `dbt_bigquery_monitoring_options`, `most_repeated_models` and `unused_tables`.
+
+`output_materialization: view` avoids storing them, but each read then runs their query again, including the `INFORMATION_SCHEMA` scans behind it in region mode. Keep `table` when a dashboard reads them often.
+
+On dbt Core, a normal run fails when it has to replace an existing table with a view. Switch once with a full refresh of these four models, without `+`:
+
+```bash
+dbt run --full-refresh -s dataset_with_cost dbt_bigquery_monitoring_options most_repeated_models unused_tables
+```
+
+### Table usage history
+
+`table_reference_retention_days` requires a version after 0.28.0.
+
+By default `table_reference_incremental` keeps `lookback_window_days` of table references, so `unused_tables.last_used_date` is `NULL` for a table last referenced before that. Set `table_reference_retention_days` to keep more. `read_heavy_tables` and `write_only_tables` still cover `lookback_window_days`.
+
+dbt sets the partition expiration only when it creates a table. If `table_reference_incremental` already exists, changing the variable is not enough. Update the table once, and history then accumulates from that day:
+
+```sql
+ALTER TABLE `<project>.<dataset>.table_reference_incremental`
+SET OPTIONS (partition_expiration_days = 90)
+```
+
+To load past days at once instead, rebuild `jobs_with_cost` and `table_reference_incremental` with a longer lookback for one command, then run the package as usual to put `jobs_with_cost` back on its normal window:
+
+```bash
+dbt run --full-refresh -s jobs_with_cost table_reference_incremental \
+  --vars '{lookback_window_days: 90, table_reference_retention_days: 90}'
+```
+
+This scans 90 days of jobs, and loads only the days your job source still holds. Environment variables take precedence over `--vars`, so unset them for this command.
+
+A later full refresh of `table_reference_incremental` without that longer lookback drops the accumulated history and reloads only `lookback_window_days`.
 
 ### Client type
 

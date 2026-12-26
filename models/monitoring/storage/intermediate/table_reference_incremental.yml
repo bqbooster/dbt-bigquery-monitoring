@@ -2,7 +2,9 @@ version: 2
 
 models:
   - name: table_reference_incremental
-    description: This table is storing the reference count of each table in actual BigQuery queries.
+    description: >
+      This table is storing the reference count of each table in actual BigQuery queries.
+      It keeps table_reference_retention_days of history (lookback_window_days by default).
     columns:
       - name: day
         data_type: timestamp

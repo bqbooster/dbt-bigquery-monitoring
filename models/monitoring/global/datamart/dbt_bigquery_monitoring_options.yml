@@ -2,7 +2,10 @@ version: 2
 
 models:
   - name: dbt_bigquery_monitoring_options
-    description: This model contains current configuration options and values for dbt BigQuery monitoring extension.
+    description: >
+      This model contains current configuration options and values for dbt BigQuery monitoring extension.
+      free_tb_per_month, free_storage_gb_per_month and bi_engine_gb_hourly_price are informational only:
+      no cost model uses them.
     columns:
       - name: option_label
         description: The label of the configuration option.

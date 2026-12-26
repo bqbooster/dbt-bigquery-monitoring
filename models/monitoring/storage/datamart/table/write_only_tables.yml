@@ -24,9 +24,9 @@ models:
       - name: storage_last_modified_time
         description: The last time data was written to this table.
       - name: last_read_date
-        description: The last day this table was referenced in a query. NULL if never read within tracked history.
+        description: The last day this table was referenced in a query. NULL if not read within the lookback window.
       - name: total_reference_count
-        description: Total number of times this table has been referenced in queries within the tracked history.
+        description: Total number of times this table has been referenced in queries within the lookback window.
       - name: days_since_last_write
         description: Number of days since the last write to this table.
       - name: last_read_label

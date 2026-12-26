@@ -1,6 +1,0 @@
-kind: Under the Hood
-body: Limit reservation_usage_per_hour and the compute_cost_per_minute side of reservation_usage_per_minute to the incremental window, so incremental runs no longer scan the whole source tables
-time: 2026-12-25T05:02:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

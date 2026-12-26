@@ -1,6 +1,0 @@
-kind: Features
-body: 'Add information_schema_row_access_policies and the preview models information_schema_ai_indexes, information_schema_ai_index_columns and information_schema_search_index_storage_usage_timeline_by_folder. All four are disabled by default'
-time: 2026-12-24T03:00:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

@@ -16,7 +16,7 @@ SELECT
   SUM(total_bytes_billed) AS total_bytes_billed,
   SUM(cache_hits) AS cache_hits,
   SAFE_DIVIDE(SUM(cache_hits), SUM(query_count)) AS cache_hit_ratio,
-  ROUND(AVG(avg_duration_seconds), 2) AS avg_duration_seconds
+  ROUND(SAFE_DIVIDE(SUM(avg_duration_seconds * query_count), SUM(query_count)), 2) AS avg_duration_seconds
 FROM {{ ref('compute_cost_per_hour') }}
 GROUP BY day, project_id
 ORDER BY total_query_cost DESC

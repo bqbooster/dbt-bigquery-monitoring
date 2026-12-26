@@ -66,7 +66,13 @@ def test_v2_model_projects_optional_sink_columns_through_macro() -> None:
 def test_jobs_from_audit_logs_read_labels_from_metadata_json() -> None:
     source = JOBS_FROM_AUDIT_LOGS.read_text()
 
-    assert "JSON_QUERY(protopayload_auditlog.metadataJson, '$.labels')" in source
+    # BigQueryAuditMetadata has no top-level labels: they are in the job config
+    label_expression = source[: source.index(") AS labels,")]
+    assert (
+        "JSON_QUERY(protopayload_auditlog.metadataJson, "
+        "'$.jobChange.job.jobConfig.labels')" in label_expression
+    )
+    assert "'$.labels'" not in source
     assert "FROM {{ ref('bigquery_audit_logs') }}" in source
     assert "UNNEST(labels)" not in source
 

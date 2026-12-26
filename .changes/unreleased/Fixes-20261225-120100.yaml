@@ -1,6 +1,6 @@
 kind: Fixes
-body: 'Escape setting values in dbt_bigquery_monitoring_options. A project or dataset list given as a JSON environment variable, such as DBT_BQ_MONITORING_GCP_PROJECTS=["project-a","project-b"], made the model fail with a SQL syntax error'
-time: 2026-12-25T12:01:00.000000Z
+body: 'Make output_materialization work: it had no effect. It now sets the materialization (table or view) of dataset_with_cost, dbt_bigquery_monitoring_options, most_repeated_models and unused_tables. The default stays table. If you had set it to view, run these four models once with --full-refresh, since dbt does not replace a table with a view on a normal run. Any value other than table or view now fails compilation'
+time: 2026-12-25T12:01:00Z
 custom:
     Author: Kayrnt
     Issue: ""

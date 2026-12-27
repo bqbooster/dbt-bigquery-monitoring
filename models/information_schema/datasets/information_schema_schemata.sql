@@ -11,4 +11,4 @@ location,
 ddl,
 default_collation_name,
 sync_status
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`SCHEMATA`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`SCHEMATA`

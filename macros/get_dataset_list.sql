@@ -77,12 +77,10 @@
 {% endmacro %}
 
 {% macro information_schema_schemata_lookup_sql() %}
-  {% set region = dbt_bigquery_monitoring.information_schema_region_identifier(
-    dbt_bigquery_monitoring.dbt_bigquery_monitoring_variable_bq_region()
-  ) %}
+  {% set region_reference = dbt_bigquery_monitoring.information_schema_region_reference() %}
   {% set projects = dbt_bigquery_monitoring.project_list() %}
   {% if projects | length == 0 %}
-    {% set sql = "SELECT CONCAT('`', REPLACE(CATALOG_NAME, '`', ''), '`.`', REPLACE(SCHEMA_NAME, '`', ''), '`') AS SCHEMA_NAME\nFROM `region-" ~ region ~ "`.`INFORMATION_SCHEMA`.`SCHEMATA`" %}
+    {% set sql = "SELECT CONCAT('`', REPLACE(CATALOG_NAME, '`', ''), '`.`', REPLACE(SCHEMA_NAME, '`', ''), '`') AS SCHEMA_NAME\nFROM " ~ region_reference ~ ".`INFORMATION_SCHEMA`.`SCHEMATA`" %}
   {% else %}
     {# One project's Access Denied must not hide datasets from the others.
        UNION ALL fails the whole discovery query on the first error.
@@ -98,7 +96,7 @@ BEGIN
     datasets,
     ARRAY(
       SELECT CONCAT('`', REPLACE(CATALOG_NAME, '`', ''), '`.`', REPLACE(SCHEMA_NAME, '`', ''), '`')
-      FROM `{{ project_id }}`.`region-{{ region }}`.`INFORMATION_SCHEMA`.`SCHEMATA`
+      FROM {{ dbt_bigquery_monitoring.information_schema_region_query_for_project(region_reference, project_id) }}.`INFORMATION_SCHEMA`.`SCHEMATA`
     )
   );
 EXCEPTION WHEN ERROR THEN
@@ -185,8 +183,8 @@ FROM UNNEST(errors) AS error_message
       {{ return(normalized_input_datasets) }}
     {% endif %}
 
-    {# Project mode must read each input project's SCHEMATA. An unqualified
-       region-REGION reference lists the execution project only, so partitions,
+    {# Project mode must read each input project's SCHEMATA. The region
+       reference on its own lists the execution project only, so partitions,
        key/constraint usage, and search indexes then query the wrong project. #}
     {% set preflight_sql = dbt_bigquery_monitoring.information_schema_schemata_lookup_sql() %}
     {% set results = run_query(preflight_sql) %}

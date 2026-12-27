@@ -66,8 +66,8 @@ To find a job's region: open **Job history** in the BQ UI → click a job → lo
 
 ### Region mode (default)
 
-The package reads `region-<bq_region>.INFORMATION_SCHEMA` views without a project prefix, so BigQuery
-resolves them in the project that runs the dbt queries (the execution project of your dbt profile).
+The package reads the `region-<bq_region>.INFORMATION_SCHEMA` views of the project that runs the dbt
+queries: `execution_project` in your dbt profile, or `project` when it is not set.
 This is the simplest setup.
 
 Most `INFORMATION_SCHEMA` models are **ephemeral**: reference them from your own models with `ref()`.
@@ -84,16 +84,19 @@ vars:
   # bq_region: 'europe-west1'  # specific region
 ```
 
-:::warning
+The execution project can differ from the project that stores the models. Region mode still monitors the
+execution project only: to monitor the storage project or any other one, use [project mode](#project-mode).
 
-If you have **multiple GCP projects in the same region** but your execution project differs from the storage project, you will hit this error:
+:::note
+
+Up to version 0.28.0, region mode failed on its views when both projects differed:
 
 ```
 Within a standard SQL view, references to tables/views require explicit project IDs
 unless the entity is created in the same project that is issuing the query
 ```
 
-Switch to **project mode** in this case.
+Later versions name the execution project in the SQL. On an older version, use **project mode**.
 
 :::
 
@@ -287,7 +290,7 @@ Variables are resolved in this order (first match wins):
 
 | Error | Likely cause | Fix |
 |---|---|---|
-| `references to tables/views require explicit project IDs` | Region mode with mismatched execution/storage project | Switch to project mode with `input_gcp_projects` |
+| `references to tables/views require explicit project IDs` | Region mode up to version 0.28.0, with an `execution_project` that differs from `project` in the dbt profile | Upgrade the package, or use project mode with `input_gcp_projects` |
 | Model produces no rows | `bq_region` doesn't match your data location | Check region with Job History → Location |
 | `placeholder` in variable value | Required variable not set | Set the variable in `dbt_project.yml` or via env var |
 | `Access Denied` / `Permission denied` on an `INFORMATION_SCHEMA` view in project mode | In project mode every enabled `INFORMATION_SCHEMA` model is built for each project, so dbt needs the permission of each view | Grant the permission listed in [required rights](/required-rights#permissions-per-view), or disable the model with `+enabled: false` if no datamart uses it |

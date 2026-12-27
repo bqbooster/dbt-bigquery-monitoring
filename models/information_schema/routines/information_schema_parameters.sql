@@ -23,4 +23,4 @@ parameter_name,
 data_type,
 parameter_default,
 is_aggregate
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`PARAMETERS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`PARAMETERS`

@@ -54,4 +54,4 @@ row_access_policy_name,
 filter_predicate,
 creation_time,
 last_modified_time
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`ROW_ACCESS_POLICIES`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`ROW_ACCESS_POLICIES`

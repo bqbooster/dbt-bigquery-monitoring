@@ -1,0 +1,6 @@
+kind: Fixes
+body: 'Fix region mode and the organization options views when the execution project of the dbt profile differs from the project that stores the models. BigQuery refused to create the views with "references to tables/views require explicit project IDs". INFORMATION_SCHEMA references now name the execution project (or the project of the profile when there is none). The data read does not change, and project mode still reads each input project. No full refresh is needed'
+time: 2026-12-27T10:00:00Z
+custom:
+    Author: Kayrnt
+    Issue: ""

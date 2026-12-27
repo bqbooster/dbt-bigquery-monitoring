@@ -43,4 +43,4 @@ identity_maximum,
 identity_minimum,
 identity_cycle,
 data_policies
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`COLUMNS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`COLUMNS`

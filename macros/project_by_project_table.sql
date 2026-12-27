@@ -47,7 +47,7 @@
 
 {#-- Use the first project from the list to bootstrap the table schema,
      so it matches the actual INFORMATION_SCHEMA being queried --#}
-{%- set first_project_sql = sql | replace('`region-', '`' ~ projects[0] | trim ~ '`.`region-') -%}
+{%- set first_project_sql = dbt_bigquery_monitoring.information_schema_region_query_for_project(sql, projects[0]) -%}
 {%- set sql_no_data = first_project_sql + " LIMIT 0" %}
 
 -- Create the table if it doesn't exist or if we're in full-refresh mode

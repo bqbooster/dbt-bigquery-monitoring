@@ -38,4 +38,4 @@ period_estimated_runnable_units,
 transaction_id,
 global_query_info,
 copy_job_statistics
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`JOBS_TIMELINE`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`JOBS_TIMELINE`

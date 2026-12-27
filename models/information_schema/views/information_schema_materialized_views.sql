@@ -49,4 +49,4 @@ table_name,
 last_refresh_time,
 refresh_watermark,
 last_refresh_status
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`MATERIALIZED_VIEWS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`MATERIALIZED_VIEWS`

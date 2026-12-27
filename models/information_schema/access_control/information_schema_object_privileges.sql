@@ -14,4 +14,4 @@ object_name,
 object_type,
 privilege_type,
 grantee
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`OBJECT_PRIVILEGES`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`OBJECT_PRIVILEGES`

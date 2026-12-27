@@ -24,7 +24,10 @@ models:
       - name: queue_performance
         description: Classification of queue waiting time
       - name: slot_efficiency
-        description: Classification of slot utilization efficiency
+        description: >
+          Classification of the slot utilization of each job (average slots / peak slots):
+          'High Utilization' above 80 %, 'Medium Utilization' above 40 %, 'Low Utilization' otherwise.
+          'Not Measurable' when the job used no slot (cached results) or ran in a single one-second period.
       - name: duration_category
         description: Classification of job duration
       - name: job_count
@@ -37,8 +40,15 @@ models:
         description: Average slot seconds used per job
       - name: total_slot_seconds
         description: Total slot seconds across all jobs
+      - name: avg_slots
+        description: >
+          Average number of slots used by the jobs (slot time / duration).
+          NULL when every job lasted less than one second.
       - name: avg_slot_utilization_pct
-        description: Average slot utilization percentage
+        description: >
+          Average slot utilization of the jobs, from 0 to 100. For each job, average slots divided by
+          peak slots over its one-second periods, pending periods excluded. A low value means that the
+          job reached its peak for a short part of its run. NULL when slot_efficiency is 'Not Measurable'.
       - name: avg_bytes_per_slot_ms
         description: Data processing efficiency (bytes per slot millisecond)
       - name: total_gb_processed
@@ -134,4 +144,137 @@ unit_tests:
           avg_duration_seconds: 4.0
           avg_slot_seconds: 4.0
           total_slot_seconds: 4.0
+          avg_slots: 1.0
+          avg_slot_utilization_pct: 53.3
+          slot_efficiency: Medium Utilization
+
+  - name: job_timeline_analysis_slot_utilization
+    description: >
+      The utilization is average slots / peak slots, so it stays between 0 and 100 when a
+      job uses several slots. Pending periods do not lower it. A job with a single period or
+      without slot time has no utilization and is not classified as efficient.
+    model: job_timeline_analysis
+    given:
+      - input: ref('information_schema_jobs_timeline')
+        format: sql
+        rows: |
+          SELECT
+            'p1' AS project_id,
+            job.user_email,
+            job.user_email AS job_id,
+            'QUERY' AS job_type,
+            'SELECT' AS statement_type,
+            CAST(NULL AS STRING) AS reservation_id,
+            TIMESTAMP_ADD(job.created_at, INTERVAL period_index SECOND) AS period_start,
+            period.slot_ms AS period_slot_ms,
+            job.created_at AS job_creation_time,
+            TIMESTAMP_ADD(job.created_at, INTERVAL job.queue_seconds SECOND) AS job_start_time,
+            TIMESTAMP_ADD(job.created_at, INTERVAL job.queue_seconds + job.run_seconds SECOND) AS job_end_time,
+            period.state,
+            job.cache_hit,
+            1000 AS total_bytes_processed,
+            1000 AS total_bytes_billed
+          FROM UNNEST([
+            STRUCT(
+              'steady@example.com' AS user_email,
+              TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS created_at,
+              0 AS queue_seconds,
+              4 AS run_seconds,
+              FALSE AS cache_hit,
+              [
+                STRUCT('RUNNING' AS state, 4000 AS slot_ms),
+                STRUCT('RUNNING' AS state, 4000 AS slot_ms),
+                STRUCT('RUNNING' AS state, 4000 AS slot_ms),
+                STRUCT('DONE' AS state, 4000 AS slot_ms)
+              ] AS periods
+            ),
+            STRUCT(
+              'uneven@example.com' AS user_email,
+              TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS created_at,
+              0 AS queue_seconds,
+              4 AS run_seconds,
+              FALSE AS cache_hit,
+              [
+                STRUCT('RUNNING' AS state, 1000 AS slot_ms),
+                STRUCT('RUNNING' AS state, 9000 AS slot_ms),
+                STRUCT('RUNNING' AS state, 1000 AS slot_ms),
+                STRUCT('DONE' AS state, 1000 AS slot_ms)
+              ] AS periods
+            ),
+            STRUCT(
+              'pending@example.com' AS user_email,
+              TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS created_at,
+              2 AS queue_seconds,
+              2 AS run_seconds,
+              FALSE AS cache_hit,
+              [
+                STRUCT('PENDING' AS state, 0 AS slot_ms),
+                STRUCT('PENDING' AS state, 0 AS slot_ms),
+                STRUCT('RUNNING' AS state, 3000 AS slot_ms),
+                STRUCT('DONE' AS state, 3000 AS slot_ms)
+              ] AS periods
+            ),
+            STRUCT(
+              'one_period@example.com' AS user_email,
+              TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS created_at,
+              0 AS queue_seconds,
+              1 AS run_seconds,
+              FALSE AS cache_hit,
+              [STRUCT('DONE' AS state, 5000 AS slot_ms)] AS periods
+            ),
+            STRUCT(
+              'one_period_queued@example.com' AS user_email,
+              TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS created_at,
+              400 AS queue_seconds,
+              1 AS run_seconds,
+              FALSE AS cache_hit,
+              [
+                STRUCT('PENDING' AS state, 0 AS slot_ms),
+                STRUCT('DONE' AS state, 5000 AS slot_ms)
+              ] AS periods
+            ),
+            STRUCT(
+              'cached@example.com' AS user_email,
+              TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS created_at,
+              0 AS queue_seconds,
+              2 AS run_seconds,
+              TRUE AS cache_hit,
+              [
+                STRUCT('RUNNING' AS state, 0 AS slot_ms),
+                STRUCT('DONE' AS state, 0 AS slot_ms)
+              ] AS periods
+            )
+          ]) AS job
+          CROSS JOIN UNNEST(job.periods) AS period WITH OFFSET AS period_index
+    expect:
+      rows:
+        - user_email: steady@example.com
+          avg_slots: 4.0
           avg_slot_utilization_pct: 100.0
+          slot_efficiency: High Utilization
+          optimization_recommendation: Efficient slot usage - well optimized
+        - user_email: uneven@example.com
+          avg_slots: 3.0
+          avg_slot_utilization_pct: 33.3
+          slot_efficiency: Low Utilization
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: pending@example.com
+          avg_slots: 3.0
+          avg_slot_utilization_pct: 100.0
+          slot_efficiency: High Utilization
+          optimization_recommendation: Efficient slot usage - well optimized
+        - user_email: one_period@example.com
+          avg_slots: 5.0
+          avg_slot_utilization_pct: null
+          slot_efficiency: Not Measurable
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: one_period_queued@example.com
+          avg_slots: 5.0
+          avg_slot_utilization_pct: null
+          slot_efficiency: Not Measurable
+          optimization_recommendation: Consider optimizing queries or using reservations
+        - user_email: cached@example.com
+          avg_slots: 0.0
+          avg_slot_utilization_pct: null
+          slot_efficiency: Not Measurable
+          optimization_recommendation: Review query patterns for optimization opportunities

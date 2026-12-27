@@ -52,8 +52,19 @@ slot_utilization AS (
     MAX(period_slot_ms) AS peak_period_slot_ms,
     AVG(period_slot_ms) AS avg_period_slot_ms,
     STDDEV(period_slot_ms) AS slot_usage_variance,
-    -- Efficiency metrics
-    SUM(period_slot_ms) / NULLIF(MAX(job_duration_seconds) * 1000, 0) AS slot_utilization_ratio
+    -- Average number of slots over the run
+    SUM(period_slot_ms) / NULLIF(MAX(job_duration_seconds) * 1000, 0) AS avg_slots,
+    -- Average slots / peak slots, between 0 and 1. JOBS_TIMELINE does not give the
+    -- slots a job could have used, so the job is compared with its own peak.
+    -- Pending periods are left out: the job had not started.
+    -- NULL when the job used no slot (cached results) or ran in a single period,
+    -- where the average is the peak whatever the job did.
+    IF(
+      COUNTIF(state != 'PENDING') > 1,
+      AVG(IF(state != 'PENDING', period_slot_ms, NULL))
+      / NULLIF(MAX(IF(state != 'PENDING', period_slot_ms, NULL)), 0),
+      NULL
+    ) AS slot_utilization_ratio
   FROM timeline_base
   GROUP BY project_id, user_email, job_id, job_type, job_creation_time
   HAVING LOGICAL_OR(state = 'DONE')
@@ -70,6 +81,7 @@ job_performance_analysis AS (
     END AS queue_performance,
 
     CASE
+      WHEN slot_utilization_ratio IS NULL THEN 'Not Measurable'
       WHEN slot_utilization_ratio > 0.8 THEN 'High Utilization'
       WHEN slot_utilization_ratio > 0.4 THEN 'Medium Utilization'
       ELSE 'Low Utilization'
@@ -82,8 +94,7 @@ job_performance_analysis AS (
     END AS duration_category,
 
     -- Cost efficiency indicators
-    total_bytes_processed / NULLIF(total_slot_ms, 0) AS bytes_per_slot_ms,
-    total_slot_ms / NULLIF(job_duration_seconds * 1000, 0) AS slot_parallelism_factor
+    total_bytes_processed / NULLIF(total_slot_ms, 0) AS bytes_per_slot_ms
   FROM slot_utilization
 ),
 
@@ -102,6 +113,7 @@ aggregated_insights AS (
     AVG(queue_time_seconds) AS avg_queue_seconds,
     AVG(total_slot_ms) AS avg_slot_ms,
     SUM(total_slot_ms) AS total_slot_ms,
+    AVG(avg_slots) AS avg_slots,
     AVG(slot_utilization_ratio) AS avg_slot_utilization,
     AVG(bytes_per_slot_ms) AS avg_bytes_per_slot_ms,
     SUM(total_bytes_processed) AS total_bytes_processed,
@@ -124,13 +136,14 @@ SELECT
   ROUND(avg_queue_seconds, 2) AS avg_queue_seconds,
   ROUND(avg_slot_ms / 1000, 2) AS avg_slot_seconds,
   ROUND(total_slot_ms / 1000, 2) AS total_slot_seconds,
+  ROUND(avg_slots, 2) AS avg_slots,
   ROUND(avg_slot_utilization * 100, 1) AS avg_slot_utilization_pct,
   ROUND(avg_bytes_per_slot_ms, 2) AS avg_bytes_per_slot_ms,
   ROUND(total_bytes_processed / POWER(1024, 3), 2) AS total_gb_processed,
   ROUND(cache_hit_rate * 100, 1) AS cache_hit_rate_pct,
   -- Performance recommendations
   CASE
-    WHEN queue_performance = 'High Queue Time' AND slot_efficiency = 'Low Utilization'
+    WHEN queue_performance = 'High Queue Time' AND slot_efficiency IN ('Low Utilization', 'Not Measurable')
       THEN 'Consider optimizing queries or using reservations'
     WHEN slot_efficiency = 'Low Utilization' AND duration_category = 'Long Running'
       THEN 'Query optimization needed - poor slot utilization'

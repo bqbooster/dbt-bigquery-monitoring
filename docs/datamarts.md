@@ -297,7 +297,17 @@ ORDER BY day DESC, wasted_usd DESC
 
 Deep slot utilization analysis using `INFORMATION_SCHEMA.JOBS_TIMELINE`. Classifies jobs by queue time, slot efficiency, and duration, and generates an optimization recommendation per job group.
 
-**Key columns:** `project_id`, `user_email`, `job_type`, `queue_performance`, `slot_efficiency`, `duration_category`, `avg_slot_utilization_pct`, `cache_hit_rate_pct`, `optimization_recommendation`
+**Key columns:** `project_id`, `user_email`, `job_type`, `queue_performance`, `slot_efficiency`, `duration_category`, `avg_slots`, `avg_slot_utilization_pct`, `cache_hit_rate_pct`, `optimization_recommendation`
+
+`avg_slot_utilization_pct` compares each job with itself: its average number of slots divided by its peak, from 0 to 100. A low value means that the job reached its peak for a short part of its run, for example one wide stage followed by a long narrow one. It does not say how much of a reservation was used: `JOBS_TIMELINE` does not give the slots a job could have had. For the number of slots, use `avg_slots`.
+
+`slot_efficiency` is `High Utilization` above 80 %, `Medium Utilization` above 40 % and `Low Utilization` below. Jobs that used no slot (cached results) or ran in a single one-second period are `Not Measurable`, with an empty percentage.
+
+:::note Versions up to 0.28.0
+
+`avg_slot_utilization_pct` held the average number of slots multiplied by 100, so a job running on 20 slots showed 2,000 %. It also counted only the last second of each job. Do not compare its values, or `slot_efficiency`, with those of later versions.
+
+:::
 
 ```sql
 -- Groups of jobs with poor slot utilization and long runtimes

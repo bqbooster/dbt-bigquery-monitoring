@@ -18,7 +18,7 @@ A full refresh rebuilds a table from its sources. Some sources keep less history
 
 | Model | Rebuilt from | Full refresh |
 |---|---|---|
-| `compute_cost_per_minute` | `compute_rollup_per_minute` (no time filter) | Safe |
+| `compute_cost_per_minute` | `compute_rollup_per_minute` (no time filter) | Fails once the source holds more than 4,000 hours of activity, about 166 days (see [below](#hourly-partition-limit)). Safe under that |
 | `compute_rollup_per_hour`, `compute_cost_per_hour` | their per-minute tables (no time filter) | Safe |
 | `reservation_usage_per_hour` | `reservation_usage_per_minute` (no time filter) | Safe |
 | `compute_billing_per_hour`, `storage_billing_per_hour` | the billing export | Safe, as long as the export still holds the history |
@@ -27,6 +27,22 @@ A full refresh rebuilds a table from its sources. Some sources keep less history
 | `compute_rollup_per_minute` | `jobs_with_cost` (last `lookback_window_days`) | Loses everything older than `lookback_window_days` |
 | `reservation_usage_per_minute` | `compute_cost_per_minute` (last `lookback_window_days`) | Loses everything older than `lookback_window_days` |
 | `daily_spend` | hourly tables (kept `output_partition_expiration_days`) | Loses days older than the hourly tables' retention. It has no partition expiration, so it can hold more history than they do |
+
+### Hourly partition limit
+
+BigQuery rejects a query that writes [more than 4,000 partitions](https://cloud.google.com/bigquery/quotas#partitioned_tables). `compute_cost_per_minute` has one partition per hour and keeps `output_partition_expiration_days` (365 by default, up to 8,760 partitions). A full refresh writes them all in one query, so it fails when `compute_rollup_per_minute` holds more than that:
+
+```
+Too many partitions produced by query, allowed 4000, query produces at least ... partitions
+```
+
+- **The table is usually kept.** dbt replaces it in one statement, and a failed statement changes nothing. The models built after it are skipped in that run, and the next normal run works as before.
+- **The table is lost if its partitioning or clustering changed.** dbt then drops it before the query that fails. Its costs up to the hour of the last run are still in `compute_cost_per_hour`, but not per minute, and later runs fail too, because they have to create the table again.
+- **The package has no option to rebuild it in several parts.** Leave this table out of full refreshes when it holds more than 166 days. Normal runs only write the latest hours and are not affected.
+
+The other tables with one partition per hour (`compute_rollup_per_minute`, `reservation_usage_per_minute` and the tables that only keep `lookback_window_days`) reload `lookback_window_days`, so they reach the limit only when that variable is above 166. The tables per hour and `daily_spend` have one partition per day.
+
+### Cascading refreshes
 
 Full refreshes cascade: once `compute_rollup_per_minute` has been fully refreshed, a full refresh of `compute_cost_per_minute` or of the hourly tables only gets the days left in it.
 

@@ -31,4 +31,4 @@ total_logical_bytes,
 total_storage_bytes,
 last_index_alteration_info,
 last_model_build_time
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`VECTOR_INDEXES`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`VECTOR_INDEXES`

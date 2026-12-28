@@ -38,4 +38,4 @@ period_shuffle_ram_usage_ratio,
 period_estimated_runnable_units,
 global_query_info,
 copy_job_statistics
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`JOBS_TIMELINE_BY_ORGANIZATION`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`JOBS_TIMELINE_BY_ORGANIZATION`

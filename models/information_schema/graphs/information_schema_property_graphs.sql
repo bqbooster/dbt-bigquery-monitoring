@@ -52,4 +52,4 @@ property_graph_schema,
 property_graph_name,
 property_graph_metadata_json,
 ddl
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`PROPERTY_GRAPHS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`PROPERTY_GRAPHS`

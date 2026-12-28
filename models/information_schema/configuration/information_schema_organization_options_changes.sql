@@ -40,4 +40,4 @@ username,
 updated_options,
 project_id,
 project_number
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`ORGANIZATION_OPTIONS_CHANGES`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`ORGANIZATION_OPTIONS_CHANGES`

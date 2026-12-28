@@ -39,4 +39,4 @@ fail_safe_physical_bytes,
 last_metadata_index_refresh_time,
 table_deletion_reason,
 table_deletion_time
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`TABLE_STORAGE_BY_ORGANIZATION`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`TABLE_STORAGE_BY_ORGANIZATION`

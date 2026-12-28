@@ -94,4 +94,4 @@ continuous_query_info,
 job_creation_reason,
 ml_statistics,
 query_info
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`JOBS_BY_PROJECT`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`JOBS_BY_PROJECT`

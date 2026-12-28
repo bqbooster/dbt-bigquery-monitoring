@@ -11,4 +11,4 @@ project_number,
 bi_capacity_name,
 size,
 preferred_tables
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`BI_CAPACITIES`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`BI_CAPACITIES`

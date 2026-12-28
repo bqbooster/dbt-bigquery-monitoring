@@ -14,4 +14,4 @@ base_table_catalog,
 base_table_schema,
 base_table_name,
 snapshot_time
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`TABLE_SNAPSHOTS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`TABLE_SNAPSHOTS`

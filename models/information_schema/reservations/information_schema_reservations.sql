@@ -31,4 +31,4 @@ labels,
 max_slots,
 scaling_mode,
 scheduling_policy
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`RESERVATIONS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`RESERVATIONS`

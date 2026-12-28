@@ -13,4 +13,4 @@ bi_capacity_name,
 size,
 user_email,
 preferred_tables
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`BI_CAPACITY_CHANGES`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`BI_CAPACITY_CHANGES`

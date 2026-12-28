@@ -17,8 +17,8 @@ def _dbt_env() -> dict[str, str]:
     env.update(
         {
             "DBT_PROFILES_DIR": ".",
-            "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": "dummy-project",
-            "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": "dummy-project",
+            "DBT_ENV_SECRET_BIGQUERY_TEST_STORAGE_PROJECT": "storage-project",
+            "DBT_ENV_SECRET_BIGQUERY_TEST_EXECUTION_PROJECT": "execution-project",
             "DBT_ENV_SECRET_BIGQUERY_TEST_LOCATION": "us",
             "GITHUB_SHA": "local",
         }
@@ -50,8 +50,8 @@ def test_without_projects_schemata_lookup_uses_execution_region() -> None:
     result = _run_operation(
         "assert_schemata_lookup_sql",
         args={
-            "required": ["FROM `region-us`.`INFORMATION_SCHEMA`.`SCHEMATA`"],
-            "forbidden": ["UNION ALL", "`.`region-"],
+            "required": ["FROM `execution-project`.`region-us`.`INFORMATION_SCHEMA`.`SCHEMATA`"],
+            "forbidden": ["UNION ALL", "storage-project"],
         },
     )
 

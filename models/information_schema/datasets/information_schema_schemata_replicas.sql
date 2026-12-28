@@ -48,4 +48,4 @@ replication_time,
 sync_status,
 replica_primary_assignment_time,
 replica_primary_assignment_completion_time
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`SCHEMATA_REPLICAS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`SCHEMATA_REPLICAS`

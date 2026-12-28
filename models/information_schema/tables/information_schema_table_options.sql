@@ -21,4 +21,4 @@ table_name,
 option_name,
 option_type,
 option_value
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`TABLE_OPTIONS`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`TABLE_OPTIONS`

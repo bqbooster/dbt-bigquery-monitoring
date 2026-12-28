@@ -29,4 +29,4 @@ billable_long_term_logical_usage,
 billable_total_physical_usage,
 billable_active_physical_usage,
 billable_long_term_physical_usage
-FROM `region-{{ dbt_bigquery_monitoring_variable_bq_region() }}`.`INFORMATION_SCHEMA`.`SEARCH_INDEX_STORAGE_USAGE_TIMELINE_BY_FOLDER`
+FROM {{ information_schema_region_reference() }}.`INFORMATION_SCHEMA`.`SEARCH_INDEX_STORAGE_USAGE_TIMELINE_BY_FOLDER`

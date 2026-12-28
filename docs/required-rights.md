@@ -44,7 +44,7 @@ This list might not be exhaustive and you might need to add more permissions dep
 - **bigquery.capacityCommitments.list** - To [access BigQuery Reservations data](https://cloud.google.com/bigquery/docs/information-schema-reservations#required_permissions)
 - **bigquery.reservationAssignments.list** - To [access BigQuery Reservations data](https://cloud.google.com/bigquery/docs/information-schema-reservations#required_permissions)
 - **bigquery.config.get** - To read `INFORMATION_SCHEMA.PROJECT_OPTIONS`, `EFFECTIVE_PROJECT_OPTIONS`, and `ORGANIZATION_OPTIONS`
-- **bigquery.config.update** - To read `INFORMATION_SCHEMA.PROJECT_OPTIONS_CHANGES` and `ORGANIZATION_OPTIONS_CHANGES`. `roles/bigquery.admin` includes this permission. Both changes models stay enabled. Organization options are views on `region-<region>.INFORMATION_SCHEMA` and are not queried per project.
+- **bigquery.config.update** - To read `INFORMATION_SCHEMA.PROJECT_OPTIONS_CHANGES` and `ORGANIZATION_OPTIONS_CHANGES`. `roles/bigquery.admin` includes this permission. Both changes models stay enabled. Organization options are views on `region-<region>.INFORMATION_SCHEMA` of the execution project and are not queried per project.
 - **bigquery.datasets.listSharedDatasetUsage** - To read `INFORMATION_SCHEMA.SHARED_DATASET_USAGE`. `roles/bigquery.dataOwner` on the source project includes this permission. The model stays enabled
 - **bigquery.rowAccessPolicies.get** and **bigquery.rowAccessPolicies.list** - To read `INFORMATION_SCHEMA.ROW_ACCESS_POLICIES`. `roles/bigquery.dataOwner`, `roles/bigquery.admin` and `roles/bigquery.securityAdmin` include them. The model is disabled by default
 

@@ -11,7 +11,7 @@ WITH model_aggregates AS (
     ARRAY_CONCAT_AGG(reservation_ids) AS aggregated_reservation_ids,
     ARRAY_CONCAT_AGG(user_emails) AS aggregated_user_emails,
     SUM(cache_hit) / SUM(query_count) AS cache_hit_ratio,
-    SUM(ROUND(total_query_cost, 2)) AS total_query_cost,
+    ROUND(SUM(total_query_cost), 2) AS total_query_cost,
     SUM(total_slot_ms) AS total_slot_ms,
     SUM(query_count) AS query_count,
     SUM(cache_hit) AS cache_hit

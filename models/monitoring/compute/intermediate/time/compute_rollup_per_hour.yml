@@ -437,3 +437,50 @@ unit_tests:
           CAST(NULL AS FLOAT64) AS queue_wait_p50_ms,
           CAST(NULL AS FLOAT64) AS queue_wait_p90_ms,
           CAST(NULL AS FLOAT64) AS queue_wait_p99_ms
+
+  - name: compute_rollup_per_hour_adds_up_small_costs
+    description: >
+      1,024 rows of 1/256 of a dollar cost 4 dollars. Rounding each of them to
+      the cent before the sum gave 0.
+    model: compute_rollup_per_hour
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('compute_rollup_per_minute')
+        format: sql
+        rows: |
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR) AS minute,
+            'p1' AS project_id,
+            CAST(NULL AS STRING) AS reservation_id,
+            CAST(NULL AS STRING) AS bi_engine_mode,
+            'dbt' AS client_type,
+            CAST(NULL AS STRING) AS edition,
+            1 / 256 AS total_query_cost,
+            IF(n <= 256, 1 / 256, 0) AS failing_query_cost,
+            100 AS total_bytes_processed,
+            100 AS total_bytes_billed,
+            1000 AS total_slot_ms,
+            1 AS query_count,
+            1 AS unique_users,
+            1 AS unique_sessions,
+            0 AS cache_hits,
+            1.0 AS avg_duration_seconds,
+            STRUCT(1 AS done, 0 AS running, 0 AS pending) AS job_state,
+            1.0 AS median_duration_seconds,
+            ['a@example.com'] AS user_emails,
+            ['s1'] AS session_ids,
+            [STRUCT('QUERY' AS value, 1 AS sum)] AS job_types,
+            [STRUCT('SELECT' AS value, 1 AS sum)] AS statement_types,
+            1.0 AS avg_queue_wait_ms,
+            1.0 AS duration_p50_seconds,
+            1.0 AS duration_p90_seconds,
+            1.0 AS duration_p99_seconds,
+            1.0 AS queue_wait_p50_ms,
+            1.0 AS queue_wait_p90_ms,
+            1.0 AS queue_wait_p99_ms
+          FROM UNNEST(GENERATE_ARRAY(1, 1024)) AS n
+    expect:
+      rows:
+        - {project_id: "p1", query_count: 1024, total_query_cost: 4.0, failing_query_cost: 1.0}

@@ -102,3 +102,42 @@ models:
         description: p90 queue wait in milliseconds, from creation to start.
       - name: queue_wait_p99_ms
         description: p99 queue wait in milliseconds, from creation to start.
+
+unit_tests:
+  - name: compute_rollup_per_minute_adds_up_small_costs
+    description: >
+      1,024 jobs of 1/256 of a dollar cost 4 dollars. Rounding each job to the cent
+      before the sum gave 0.
+    model: compute_rollup_per_minute
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('jobs_with_cost')
+        format: sql
+        rows: |
+          SELECT
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR) AS creation_time,
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR) AS start_time,
+            TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR) AS hour,
+            'p1' AS project_id,
+            CAST(NULL AS STRING) AS reservation_id,
+            STRUCT(CAST(NULL AS STRING) AS bi_engine_mode) AS bi_engine_statistics,
+            'dbt' AS client_type,
+            CAST(NULL AS STRING) AS edition,
+            1 / 256 AS query_cost,
+            IF(n <= 256, 'error', NULL) AS error_result,
+            100 AS total_bytes_processed,
+            100 AS total_bytes_billed,
+            1000 AS total_slot_ms,
+            'a@example.com' AS user_email,
+            STRUCT('s1' AS session_id) AS session_info,
+            FALSE AS cache_hit,
+            'DONE' AS state,
+            'QUERY' AS job_type,
+            'SELECT' AS statement_type,
+            1 AS total_time_seconds
+          FROM UNNEST(GENERATE_ARRAY(1, 1024)) AS n
+    expect:
+      rows:
+        - {project_id: "p1", query_count: 1024, total_query_cost: 4.0, failing_query_cost: 1.0}

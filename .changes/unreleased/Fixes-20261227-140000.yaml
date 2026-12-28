@@ -1,6 +1,0 @@
-kind: Fixes
-body: 'Stop recommending the query cache in job_timeline_analysis for jobs that cannot use it. "Enable query caching for repeated queries" was given to any group of more than 5 jobs with few cache hits, including loads, copies, DML, DDL and scripts, although the model has no query text and cannot tell whether the queries repeat. It is replaced by "Few cache hits - check most_repeated_jobs for repeated queries", only for SELECT queries and after the other recommendations, so an efficient group is now reported as efficient. Review any alert or dashboard that filters on the old text of optimization_recommendation. The model is a view, so no full refresh is needed'
-time: 2026-12-27T14:00:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

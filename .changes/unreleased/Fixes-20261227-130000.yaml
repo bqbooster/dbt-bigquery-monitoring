@@ -1,6 +1,0 @@
-kind: Fixes
-body: 'Stop losing the cost of small jobs. compute_rollup_per_minute rounded each job to the cent before the sum, so a job under half a cent counted for 0, and compute_rollup_per_hour, compute_cost_per_minute and compute_cost_per_hour rounded again. The costs are now added up first and stored unrounded. most_expensive_models, most_repeated_models and most_repeated_jobs round after the sum. Expect slightly higher costs, also in reservation_usage_per_minute, reservation_usage_per_hour, cost_per_project and, without the billing export, daily_spend and its views. Only the partitions written after the upgrade are exact: the stored history stays slightly low, so a small step appears at the upgrade date. Do not run a full refresh to correct it: compute_rollup_per_minute, reservation_usage_per_minute and daily_spend would lose history'
-time: 2026-12-27T13:00:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

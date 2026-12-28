@@ -314,6 +314,8 @@ A job is `Not Measurable` when the ratio says nothing about it:
 - It ran for fewer than 20 one-second periods. Over *n* periods the ratio cannot go below 1/*n*, so the class of a short job would depend on its duration more than on its slots. Most jobs of a project can be in this case, usually for a small part of its slot time.
 - It is a script. Its rows spread the slot time of the child jobs almost evenly over the script, which hides their peaks. The child jobs have their own rows.
 
+`optimization_recommendation` gives one recommendation per group, the first that applies. `Few cache hits - check most_repeated_jobs for repeated queries` is for groups of more than 5 `SELECT` queries with a hit rate under 10 %, when nothing more specific was found. It is a lead, not a finding: `JOBS_TIMELINE` has no query text, so this model cannot tell whether the queries repeat, and queries that never repeat cannot hit the [cache](https://cloud.google.com/bigquery/docs/cached-results). [`most_repeated_jobs`](#most_repeated_jobs) groups the jobs by query and gives the hit rate of each one. Loads, copies, DML, DDL and scripts do not get this recommendation: they cannot return cached results.
+
 :::note Versions up to 0.28.0
 
 `avg_slot_utilization_pct` held the average number of slots multiplied by 100, so a job running on 20 slots showed 2,000 %. It also counted only the last second of each job. Do not compare its values, or `slot_efficiency`, with those of later versions.

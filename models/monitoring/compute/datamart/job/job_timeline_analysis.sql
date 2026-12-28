@@ -155,10 +155,12 @@ SELECT
       THEN 'Consider optimizing queries or using reservations'
     WHEN slot_efficiency = 'Low Utilization' AND duration_category = 'Long Running'
       THEN 'Query optimization needed - poor slot utilization'
-    WHEN cache_hit_rate < 0.1 AND job_count > 5
-      THEN 'Enable query caching for repeated queries'
     WHEN slot_efficiency = 'High Utilization'
       THEN 'Efficient slot usage - well optimized'
+    -- Only a SELECT can return cached results. JOBS_TIMELINE has no query text, so a
+    -- low hit rate does not prove that the queries repeat: send to the model that does.
+    WHEN job_type = 'QUERY' AND statement_type = 'SELECT' AND cache_hit_rate < 0.1 AND job_count > 5
+      THEN 'Few cache hits - check most_repeated_jobs for repeated queries'
     ELSE 'Review query patterns for optimization opportunities'
   END AS optimization_recommendation
 FROM aggregated_insights

@@ -57,7 +57,10 @@ models:
       - name: cache_hit_rate_pct
         description: Cache hit rate percentage
       - name: optimization_recommendation
-        description: Specific recommendation for performance optimization
+        description: >
+          Specific recommendation for performance optimization. The one about cache hits is only for
+          SELECT queries and is a lead, not a finding: this model has no query text, so it cannot tell
+          whether the queries repeat. most_repeated_jobs can.
 
 unit_tests:
   - name: job_timeline_analysis_sums_every_period
@@ -302,4 +305,91 @@ unit_tests:
           avg_slots: 0.0
           avg_slot_utilization_pct: null
           slot_efficiency: Not Measurable
+          optimization_recommendation: Review query patterns for optimization opportunities
+
+  - name: job_timeline_analysis_cache_recommendation
+    description: >
+      The recommendation about cache hits is only for groups of more than 5 SELECT queries
+      with a hit rate under 10 %. Loads, copies, DML, DDL and scripts cannot return cached
+      results. An efficient group keeps its own recommendation.
+    model: job_timeline_analysis
+    given:
+      - input: ref('information_schema_jobs_timeline')
+        format: sql
+        # Each group has job_count identical jobs, the first cached_jobs of them are cache hits.
+        rows: |
+          SELECT
+            'p1' AS project_id,
+            grp.user_email,
+            CONCAT(grp.user_email, '-', CAST(job_number AS STRING)) AS job_id,
+            grp.job_type,
+            grp.statement_type,
+            CAST(NULL AS STRING) AS reservation_id,
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL period_number - 1 SECOND) AS period_start,
+            1000 AS period_slot_ms,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS job_creation_time,
+            TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR) AS job_start_time,
+            TIMESTAMP_ADD(TIMESTAMP_SUB(TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), HOUR), INTERVAL 1 HOUR), INTERVAL grp.periods SECOND) AS job_end_time,
+            IF(period_number = grp.periods, 'DONE', 'RUNNING') AS state,
+            -- BigQuery leaves cache_hit empty for scripts and for jobs that are not queries
+            IF(grp.job_type = 'QUERY' AND grp.statement_type != 'SCRIPT', job_number <= grp.cached_jobs, NULL) AS cache_hit,
+            1000 AS total_bytes_processed,
+            1000 AS total_bytes_billed
+          FROM UNNEST([
+            STRUCT(
+              'select@example.com' AS user_email,
+              'QUERY' AS job_type,
+              'SELECT' AS statement_type,
+              6 AS job_count,
+              0 AS cached_jobs,
+              2 AS periods
+            ),
+            STRUCT('select_cached@example.com', 'QUERY', 'SELECT', 6, 1, 2),
+            STRUCT('few_selects@example.com', 'QUERY', 'SELECT', 5, 0, 2),
+            STRUCT('steady_select@example.com', 'QUERY', 'SELECT', 6, 0, 20),
+            STRUCT('insert@example.com', 'QUERY', 'INSERT', 6, 0, 2),
+            STRUCT('ctas@example.com', 'QUERY', 'CREATE_TABLE_AS_SELECT', 6, 0, 2),
+            STRUCT('script@example.com', 'QUERY', 'SCRIPT', 6, 0, 2),
+            STRUCT('load@example.com', 'LOAD', NULL, 6, 0, 2),
+            STRUCT('copy@example.com', 'COPY', NULL, 6, 0, 2)
+          ]) AS grp
+          CROSS JOIN UNNEST(GENERATE_ARRAY(1, grp.job_count)) AS job_number
+          CROSS JOIN UNNEST(GENERATE_ARRAY(1, grp.periods)) AS period_number
+    expect:
+      rows:
+        - user_email: select@example.com
+          job_count: 6
+          cache_hit_rate_pct: 0.0
+          optimization_recommendation: Few cache hits - check most_repeated_jobs for repeated queries
+        - user_email: select_cached@example.com
+          job_count: 6
+          cache_hit_rate_pct: 16.7
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: few_selects@example.com
+          job_count: 5
+          cache_hit_rate_pct: 0.0
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: steady_select@example.com
+          job_count: 6
+          cache_hit_rate_pct: 0.0
+          optimization_recommendation: Efficient slot usage - well optimized
+        - user_email: insert@example.com
+          job_count: 6
+          cache_hit_rate_pct: 0.0
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: ctas@example.com
+          job_count: 6
+          cache_hit_rate_pct: 0.0
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: script@example.com
+          job_count: 6
+          cache_hit_rate_pct: 0.0
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: load@example.com
+          job_count: 6
+          cache_hit_rate_pct: 0.0
+          optimization_recommendation: Review query patterns for optimization opportunities
+        - user_email: copy@example.com
+          job_count: 6
+          cache_hit_rate_pct: 0.0
           optimization_recommendation: Review query patterns for optimization opportunities

@@ -38,3 +38,27 @@ models:
         description: >
           The normalized_literals hash, or NULL when BigQuery did not provide one
           (cache hits, failures, non-GoogleSQL, audit-log-only mode).
+
+unit_tests:
+  - name: most_repeated_jobs_rounds_after_the_sum
+    description: >
+      Three hours at 0.004 cost 0.012, shown as 0.01. Rounding each hour to the cent
+      before the sum gave 0.
+    model: most_repeated_jobs
+    given:
+      - input: ref('jobs_costs_incremental')
+        format: sql
+        rows: |
+          SELECT
+            'f1' AS query_fingerprint,
+            'h1' AS normalized_query_hash,
+            'SELECT 1' AS query,
+            0.004 AS total_query_cost,
+            1000 AS total_slot_ms,
+            1 AS query_count,
+            0 AS cache_hit,
+            [STRUCT('p1' AS project_id, 'r1' AS reservation_id, 'a@example.com' AS user_email)] AS jobs
+          FROM UNNEST(GENERATE_ARRAY(1, 3))
+    expect:
+      rows:
+        - {query_fingerprint: "f1", query_count: 3, total_query_cost: 0.01}

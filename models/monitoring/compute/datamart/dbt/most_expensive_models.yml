@@ -28,3 +28,27 @@ models:
         description: The total query count for the model.
       - name: cache_hit
         description: The number of queries served from the cache.
+
+unit_tests:
+  - name: most_expensive_models_rounds_after_the_sum
+    description: >
+      Three hours at 0.004 cost 0.012, shown as 0.01. Rounding each hour to the cent
+      before the sum gave 0.
+    model: most_expensive_models
+    given:
+      - input: ref('models_costs_incremental')
+        format: sql
+        rows: |
+          SELECT
+            'my_model' AS dbt_model_name,
+            [STRUCT('p1' AS value, 1 AS count)] AS project_ids,
+            [STRUCT('r1' AS value, 1 AS count)] AS reservation_ids,
+            [STRUCT('a@example.com' AS value, 1 AS count)] AS user_emails,
+            0.004 AS total_query_cost,
+            1000 AS total_slot_ms,
+            1 AS query_count,
+            0 AS cache_hit
+          FROM UNNEST(GENERATE_ARRAY(1, 3))
+    expect:
+      rows:
+        - {dbt_model_name: "my_model", query_count: 3, total_query_cost: 0.01}

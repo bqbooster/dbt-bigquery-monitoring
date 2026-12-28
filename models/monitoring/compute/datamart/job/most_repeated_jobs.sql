@@ -15,7 +15,7 @@ WITH per_fingerprint AS (
     ANY_VALUE(normalized_query_hash) AS normalized_query_hash,
     APPROX_TOP_COUNT(query, 1)[SAFE_OFFSET(0)].value AS query,
     SUM(cache_hit) AS cache_hit,
-    SUM(ROUND(total_query_cost, 2)) AS total_query_cost,
+    ROUND(SUM(total_query_cost), 2) AS total_query_cost,
     SUM(total_slot_ms) AS total_slot_ms,
     SUM(query_count) AS query_count
   FROM {{ ref('jobs_costs_incremental') }}

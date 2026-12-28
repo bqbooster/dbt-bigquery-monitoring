@@ -65,7 +65,7 @@ slot_utilization AS (
     -- * scripts: their rows spread the slot time of the child jobs almost evenly over
     --   the periods, which hides the peaks.
     IF(
-      COUNTIF(state != 'PENDING') >= 20 AND IFNULL(MAX(statement_type), '') != 'SCRIPT',
+      COUNTIF(state != 'PENDING') >= 20 AND COALESCE(MAX(statement_type), '') != 'SCRIPT',
       AVG(IF(state != 'PENDING', period_slot_ms, NULL))
       / NULLIF(MAX(IF(state != 'PENDING', period_slot_ms, NULL)), 0),
       NULL

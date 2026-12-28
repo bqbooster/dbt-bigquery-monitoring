@@ -1,6 +1,0 @@
-kind: Docs
-body: 'Correct the upgrading page: a full refresh of compute_cost_per_minute is not always safe. It writes every hourly partition in one query, and BigQuery rejects it beyond 4,000 partitions (about 166 days of history)'
-time: 2026-12-27T12:00:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

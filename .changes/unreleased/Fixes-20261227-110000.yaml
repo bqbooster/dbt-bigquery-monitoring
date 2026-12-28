@@ -1,6 +1,0 @@
-kind: Fixes
-body: 'Fix avg_slot_utilization_pct in job_timeline_analysis: it held the average number of slots multiplied by 100, not a percentage. It is now average slots / peak slots of each job, from 0 to 100, and slot_efficiency and optimization_recommendation are based on it. The meaning of these three columns changes: review any alert or dashboard that uses them. The number of slots is in the new column avg_slots. The classes have new limits: High Utilization from 50 % (it was 80 %) and Low Utilization under 10 % (it was 40 %). Jobs without slot time, jobs with fewer than 20 one-second periods and scripts get the new class Not Measurable and an empty percentage. The model is a view, so no full refresh is needed'
-time: 2026-12-27T11:00:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

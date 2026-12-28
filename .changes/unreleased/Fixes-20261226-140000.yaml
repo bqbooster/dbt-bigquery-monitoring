@@ -1,6 +1,0 @@
-kind: Fixes
-body: 'With audit logs enabled, stop incremental runs from deleting jobs already stored in jobs_costs_incremental, users_costs_incremental, models_costs_incremental, job_performance_insights and job_performance_insights_per_hour. Their partitions are the hour of the log entry, but a run read the last one by job creation time, so it rewrote that hour without the jobs created before it. Jobs created before that hour and logged after the previous run were never added either. A run now reads by log hour. Expect more jobs and higher costs in these tables and in the views built on them. Jobs already missing do not come back by themselves; the affected partitions expire after lookback_window_days. No full refresh is needed. Nothing changes without audit logs'
-time: 2026-12-26T14:00:00Z
-custom:
-    Author: Kayrnt
-    Issue: ""

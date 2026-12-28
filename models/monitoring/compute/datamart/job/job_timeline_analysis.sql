@@ -57,10 +57,15 @@ slot_utilization AS (
     -- Average slots / peak slots, between 0 and 1. JOBS_TIMELINE does not give the
     -- slots a job could have used, so the job is compared with its own peak.
     -- Pending periods are left out: the job had not started.
-    -- NULL when the job used no slot (cached results) or ran in a single period,
-    -- where the average is the peak whatever the job did.
+    -- NULL when the ratio would say nothing about the job:
+    -- * no slot time (cached results);
+    -- * fewer than 20 periods: over n periods the ratio cannot go below 1/n, so the
+    --   class of a short job depends on its duration more than on its slots. With 20
+    --   periods the floor is 5 %, half the limit of the low class;
+    -- * scripts: their rows spread the slot time of the child jobs almost evenly over
+    --   the periods, which hides the peaks.
     IF(
-      COUNTIF(state != 'PENDING') > 1,
+      COUNTIF(state != 'PENDING') >= 20 AND IFNULL(MAX(statement_type), '') != 'SCRIPT',
       AVG(IF(state != 'PENDING', period_slot_ms, NULL))
       / NULLIF(MAX(IF(state != 'PENDING', period_slot_ms, NULL)), 0),
       NULL
@@ -80,10 +85,13 @@ job_performance_analysis AS (
       ELSE 'Low Queue Time'
     END AS queue_performance,
 
+    -- A query peaks at several times its average, because its stages do not all need
+    -- the same number of slots. High: the peak is at most twice the average.
+    -- Low: the peak is more than ten times the average.
     CASE
       WHEN slot_utilization_ratio IS NULL THEN 'Not Measurable'
-      WHEN slot_utilization_ratio > 0.8 THEN 'High Utilization'
-      WHEN slot_utilization_ratio > 0.4 THEN 'Medium Utilization'
+      WHEN slot_utilization_ratio >= 0.5 THEN 'High Utilization'
+      WHEN slot_utilization_ratio >= 0.1 THEN 'Medium Utilization'
       ELSE 'Low Utilization'
     END AS slot_efficiency,
 
@@ -149,7 +157,7 @@ SELECT
       THEN 'Query optimization needed - poor slot utilization'
     WHEN cache_hit_rate < 0.1 AND job_count > 5
       THEN 'Enable query caching for repeated queries'
-    WHEN avg_slot_utilization > 0.9
+    WHEN slot_efficiency = 'High Utilization'
       THEN 'Efficient slot usage - well optimized'
     ELSE 'Review query patterns for optimization opportunities'
   END AS optimization_recommendation

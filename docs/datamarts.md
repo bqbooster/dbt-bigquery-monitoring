@@ -299,9 +299,20 @@ Deep slot utilization analysis using `INFORMATION_SCHEMA.JOBS_TIMELINE`. Classif
 
 **Key columns:** `project_id`, `user_email`, `job_type`, `queue_performance`, `slot_efficiency`, `duration_category`, `avg_slots`, `avg_slot_utilization_pct`, `cache_hit_rate_pct`, `optimization_recommendation`
 
-`avg_slot_utilization_pct` compares each job with itself: its average number of slots divided by its peak, from 0 to 100. A low value means that the job reached its peak for a short part of its run, for example one wide stage followed by a long narrow one. It does not say how much of a reservation was used: `JOBS_TIMELINE` does not give the slots a job could have had. For the number of slots, use `avg_slots`.
+`avg_slot_utilization_pct` compares each job with itself: its average number of slots divided by its peak, from 0 to 100. A low value means that the job reached its peak for a short part of its run, for example one wide stage followed by a long narrow one. A query rarely gets close to 100 %, because its stages do not all need the same number of slots. The percentage does not say how much of a reservation was used: `JOBS_TIMELINE` does not give the slots a job could have had. For the number of slots, use `avg_slots`.
 
-`slot_efficiency` is `High Utilization` above 80 %, `Medium Utilization` above 40 % and `Low Utilization` below. Jobs that used no slot (cached results) or ran in a single one-second period are `Not Measurable`, with an empty percentage.
+| `slot_efficiency` | `avg_slot_utilization_pct` of the job | Meaning |
+|---|---|---|
+| `High Utilization` | 50 % or more | Steady: the peak is at most twice the average |
+| `Medium Utilization` | 10 % to 50 % | Usual shape of a query |
+| `Low Utilization` | under 10 % | The peak is more than ten times the average |
+| `Not Measurable` | empty | See below |
+
+A job is `Not Measurable` when the ratio says nothing about it:
+
+- It used no slot, for example because its results were cached.
+- It ran for fewer than 20 one-second periods. Over *n* periods the ratio cannot go below 1/*n*, so the class of a short job would depend on its duration more than on its slots. Most jobs of a project can be in this case, usually for a small part of its slot time.
+- It is a script. Its rows spread the slot time of the child jobs almost evenly over the script, which hides their peaks. The child jobs have their own rows.
 
 :::note Versions up to 0.28.0
 
